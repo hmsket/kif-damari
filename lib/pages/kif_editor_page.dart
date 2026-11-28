@@ -1268,8 +1268,18 @@ class _KifEditorPageState extends State<KifEditorPage> {
   /// 未保存の変更がある場合は確認ダイアログを表示する。
   Future<void> _handleBackNavigation() async {
     if (!_isSaved) {
-      final bool confirmed = await showDiscardChangesDialog(context);
-      if (!confirmed) return;
+      final action = await showDiscardChangesDialog(context);
+      if (!mounted) return;
+      switch (action) {
+        case DiscardChangesAction.continueEditing:
+          return;
+        case DiscardChangesAction.discard:
+          break;
+        case DiscardChangesAction.save:
+          await _saveKifData();
+          if (!mounted || !_isSaved) return;
+          break;
+      }
     }
     if (!mounted) return;
     Navigator.of(context).pop(_currentEntity);

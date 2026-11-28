@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 
+/// 未保存の変更がある場合の確認ダイアログで選ばれた操作。
+enum DiscardChangesAction {
+  /// ダイアログを閉じて編集を続ける。
+  continueEditing,
+
+  /// 変更を破棄して閉じる。
+  discard,
+
+  /// 保存して閉じる。
+  save,
+}
+
 /// 未保存の変更がある場合の確認ダイアログ。
-/// 「破棄して閉じる」を選んだ場合のみ true を返す。
-Future<bool> showDiscardChangesDialog(BuildContext context) async {
-  final result = await showDialog<bool>(
+/// 選択された操作を返す。ダイアログ外操作で閉じられた場合は編集続行として扱う。
+Future<DiscardChangesAction> showDiscardChangesDialog(
+  BuildContext context,
+) async {
+  final result = await showDialog<DiscardChangesAction>(
     context: context,
     barrierDismissible: false, // ダイアログ外タップで閉じないように統一
     builder: (context) => const DiscardChangesDialogContent(),
   );
-  return result ?? false;
+  return result ?? DiscardChangesAction.continueEditing;
 }
 
 class DiscardChangesDialogContent extends StatelessWidget {
@@ -69,18 +83,18 @@ class DiscardChangesDialogContent extends StatelessWidget {
             ),
             const SizedBox(height: 28),
 
-            // 右寄せボタンエリア（カプセル型ボタン）
-            // SizedBox でコンテンツ幅いっぱいに広げて、パディング内の右端までピッタリ寄せる
+            // 縦並びボタンエリア（カプセル型ボタン）
             SizedBox(
               width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 12,
-                runSpacing: 12, // 折り返し時の上下の余白
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // キャンセルボタン (カプセル型)
+                  // 編集続行ボタン (カプセル型)
                   OutlinedButton(
-                    onPressed: () => Navigator.pop(context, false),
+                    onPressed: () => Navigator.pop(
+                      context,
+                      DiscardChangesAction.continueEditing,
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.black87,
                       side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
@@ -91,17 +105,46 @@ class DiscardChangesDialogContent extends StatelessWidget {
                       ),
                     ),
                     child: const Text(
-                      'キャンセル',
+                      'まだ編集する',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
 
                   // 破棄ボタン (カプセル型)
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(
+                      context,
+                      DiscardChangesAction.discard,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFD32F2F),
+                      side: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
+                      shape: const StadiumBorder(), // 完全な丸み（カプセル型）
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: const Text(
+                      '破棄して閉じる',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 保存ボタン (カプセル型)
                   ElevatedButton(
-                    onPressed: () => Navigator.pop(context, true),
+                    onPressed: () => Navigator.pop(
+                      context,
+                      DiscardChangesAction.save,
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF222222),
                       foregroundColor: Colors.white,
@@ -112,7 +155,7 @@ class DiscardChangesDialogContent extends StatelessWidget {
                       ),
                     ),
                     child: const Text(
-                      '破棄して閉じる',
+                      '保存して閉じる',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
