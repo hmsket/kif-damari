@@ -2229,7 +2229,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('指し手の削除'),
-        content: Text('${node.moveNumber}手目以降の手をすべて削除しますか？\n（この操作は取り消せません）'),
+        content: Text('選択した${node.moveNumber}手目の指し手より下（後続）につながっている指し手もすべて削除されます。\n（この操作は取り消せません）'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
