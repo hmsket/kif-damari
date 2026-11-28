@@ -406,9 +406,19 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
     final bool showAdvanced = AppSettings().showAdvancedFeatures;
     final double sidebarWidth = MediaQuery.of(context).size.width * 0.85;
 
-    return Scaffold(
-      body: Stack(
-        children: [
+    return PopScope(
+      canPop: !_isSidebarOpen,
+      onPopInvokedWithResult: (bool didPop, dynamic result) {
+        if (didPop) return;
+        if (_isSidebarOpen) {
+          setState(() {
+            _isSidebarOpen = false;
+          });
+        }
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
           SafeArea(
             child: Column(
               children: [
@@ -587,7 +597,8 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
