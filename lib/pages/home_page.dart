@@ -509,6 +509,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       '棋戦': '棋戦未設定',
       '戦型': '戦型未設定',
       '対局日': '',
+      '日時': '',
     };
 
     final initialTitle = _applyTemplate(titleTemplate, defaultHeaderValues);
