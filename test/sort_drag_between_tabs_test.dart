@@ -261,6 +261,17 @@ Future<void> _dragIntoGapOnTargetTab(
   }
 
   await gesture.up();
+  // ドロップ直後も、挿入位置より後ろのカードは隙間を空けた位置のまま
+  // 動かないこと。実データ反映と隙間の解消がずれると、カードが一瞬
+  // 本来の位置から散らばって見える。
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 30));
+    final rect = tester.getRect(find.byKey(secondKey));
+    expect(rect.left, closeTo(secondAfterRect.left, 0.5));
+    expect(rect.top, closeTo(secondAfterRect.top, 0.5));
+    expect(rect.width, closeTo(secondAfterRect.width, 0.5));
+    expect(rect.height, closeTo(secondAfterRect.height, 0.5));
+  }
   await tester.pumpAndSettle();
 
   expect(

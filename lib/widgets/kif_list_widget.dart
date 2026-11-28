@@ -204,8 +204,9 @@ class KifListWidgetState extends State<KifListWidget>
     setState(() {
       // 再読み込み中も直前に表示していた一覧を保持する（点滅防止）。
       // 初回読み込み時のみ _tempKifs が null のためスピナーを表示する。
+      // 挿入用の隙間はここでは消さない。新しい一覧を反映するフレームで
+      // シフトを即座にゼロへ戻す（ドロップ時のちらつき防止）。
       _kifuFuture = _kifDao.getKifsByTab(widget.tabId);
-      _externalInsertionIndex = null;
     });
   }
 
@@ -458,6 +459,7 @@ class KifListWidgetState extends State<KifListWidget>
         return FutureBuilder<List<KifEntity>>(
           future: _kifuFuture,
           builder: (context, snapshot) {
+          bool snapSortShift = false;
           // 新しい Future の結果が届いたら、保持している一覧を差し替える。
           // 同じ Future の再ビルドでは差し替えない（並べ替え中の _tempKifs を尊重する）。
           if (snapshot.connectionState == ConnectionState.done &&
@@ -465,6 +467,14 @@ class KifListWidgetState extends State<KifListWidget>
               !identical(_kifuFuture, _appliedFuture)) {
             _tempKifs = snapshot.data;
             _appliedFuture = _kifuFuture;
+            // ドロップ確定後の実データ反映と同時に挿入用の隙間を消し、
+            // カードのシフトをアニメーションさせず即座にゼロへ戻す。
+            // 隙間を先に閉じてから一覧を差し替えると、シフトの補間と
+            // レイアウト変更が重なってカードが一瞬散らばって見える。
+            if (_externalInsertionIndex != null) {
+              _externalInsertionIndex = null;
+              snapSortShift = true;
+            }
           }
 
           // スピナーは一度も一覧を表示していない初回読み込み時のみ。
@@ -500,7 +510,9 @@ class KifListWidgetState extends State<KifListWidget>
             _scheduleScrollRestore();
           }
           if (widget.mode == AppMode.sort) {
-            return _isGridView ? _buildSortGrid(kifs) : _buildSortList(kifs);
+            return _isGridView
+                ? _buildSortGrid(kifs, snapSortShift: snapSortShift)
+                : _buildSortList(kifs, snapSortShift: snapSortShift);
           }
 
           return _isGridView ? _buildGrid(kifs) : _buildList(kifs);
@@ -542,7 +554,10 @@ class KifListWidgetState extends State<KifListWidget>
   }
 
   /// 並べ替えモード（詳細リスト表示）: カードの長押しドラッグで並べ替え
-  Widget _buildSortList(List<KifEntity> kifs) {
+  Widget _buildSortList(
+    List<KifEntity> kifs, {
+    bool snapSortShift = false,
+  }) {
     // 並び替え用のウィジェットは、一覧が空になっても作り直さず同じ位置に
     // 置き続ける。ドロップ直後に元タブが空になると、ドラッグの終了処理が
     // 走る前にウィジェットが破棄され、浮遊表示（Overlay）が残ることがある。
@@ -591,6 +606,7 @@ class KifListWidgetState extends State<KifListWidget>
               return _AnimatedReorderShift(
                 key: _shiftKey(kif.id!),
                 shift: shift,
+                snap: snapSortShift,
                 child: ReorderableDelayedDragStartListener(
                   key: ValueKey('sort_${kif.id}'),
                   index: index,
@@ -682,7 +698,10 @@ class KifListWidgetState extends State<KifListWidget>
   }
 
   /// 並べ替えモード（グリッド表示）: カードの長押しドラッグで並べ替え
-  Widget _buildSortGrid(List<KifEntity> kifs) {
+  Widget _buildSortGrid(
+    List<KifEntity> kifs, {
+    bool snapSortShift = false,
+  }) {
     // 並び替え用のウィジェットは、一覧が空になっても作り直さず同じ位置に
     // 置き続ける。ドロップ直後に元タブが空になると、ドラッグの終了処理が
     // 走る前にウィジェットが破棄され、浮遊表示（Overlay）が残ることがある。
@@ -731,6 +750,7 @@ class KifListWidgetState extends State<KifListWidget>
               return _AnimatedReorderShift(
                 key: _shiftKey(kif.id!),
                 shift: shift,
+                snap: snapSortShift,
                 child: KifGridItem(
                   key: ValueKey('sort_grid_${kif.id}'),
                   kif: kif,
@@ -752,10 +772,19 @@ class _AnimatedReorderShift extends StatefulWidget {
     super.key,
     required this.shift,
     required this.child,
+    this.snap = false,
   });
 
   final Offset shift;
   final Widget child;
+
+  /// true のとき、今回のシフト変更をアニメーションせず即座に反映する。
+  ///
+  /// ドロップ確定で実データを反映するフレームでは、隙間のシフトと
+  /// 一覧のレイアウト変更が同時に起きる。補間を挟むとカードが本来の
+  /// 位置からずれて「散らばる」ように見えるため、そのフレームだけ
+  /// アニメーションを止めて最終位置へ合わせる。
+  final bool snap;
 
   @override
   State<_AnimatedReorderShift> createState() => _AnimatedReorderShiftState();
@@ -786,6 +815,13 @@ class _AnimatedReorderShiftState extends State<_AnimatedReorderShift>
   @override
   void didUpdateWidget(covariant _AnimatedReorderShift oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.snap) {
+      // 実行中の補間を打ち切り、最終位置へ即座に合わせる。
+      _controller.stop();
+      _startOffset = widget.shift;
+      _targetOffset = widget.shift;
+      return;
+    }
     if (widget.shift == _targetOffset) return;
     _startOffset = _currentOffset;
     _targetOffset = widget.shift;
