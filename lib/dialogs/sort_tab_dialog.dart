@@ -70,26 +70,8 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                     itemCount: tempTabs.length,
                     buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
                     proxyDecorator: (child, index, animation) {
-                      return AnimatedBuilder(
-                        animation: animation,
-                        builder: (context, child) {
-                          return Material(
-                            elevation: 4,
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFCCCCCC),
-                                  width: 1,
-                                ),
-                              ),
-                              child: child,
-                            ),
-                          );
-                        },
+                      return Material(
+                        type: MaterialType.transparency,
                         child: child,
                       );
                     },
