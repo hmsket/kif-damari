@@ -636,7 +636,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ? tabs[activeIndex].id
             : null;
 
-        return Scaffold(
+        return PopScope(
+          // 編集・並び替え・削除モードでは戻る操作で画面を閉じず、
+          // 通常モードに戻す。
+          canPop: _currentMode == AppMode.normal,
+          onPopInvokedWithResult: (bool didPop, dynamic result) {
+            if (didPop) return;
+            if (_currentMode != AppMode.normal) {
+              _updateMode(AppMode.normal);
+            }
+          },
+          child: Scaffold(
           backgroundColor: const Color(0XFFF1F1F5),
           drawer: const HomeDrawer(),
           appBar: AppBar(
@@ -924,6 +934,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           ),
               ],
             ),
+          ),
           ),
         );
       },
