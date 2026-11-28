@@ -54,6 +54,12 @@ name: auto-merge
 #       * BEHIND → update-branch で main を取り込む（CI が再実行される。
 #         競合したら次回の競合解消フローに乗る）
 #       * CI 成功＋最新＋MERGEABLE → マージ
+#
+# 【v6.1 変更 2026-11-29】PR #208 で発覚: 競合の発生は「他の PR がマージ
+# されて main が動いた直後」が典型なのに、再評価ジョブは schedule (20分
+# ごと) でしか起きず、しかも schedule の発火自体が遅れることがある。
+# 再評価ジョブを flutter-ci 完了 (workflow_run) でも起動するよう変更し、
+# 競合の検知→解消依頼を数分以内に行う。schedule は保険として残す。
 #   - これにより「別々に緑だった PR 同士を合わせたら壊れた」を、
 #     合体後の状態で必ず CI を通してから防ぐ。
 #
@@ -200,7 +206,10 @@ jobs:
   # 見送り時はコメントしない（20分おきの連投を避ける）。競合解消の依頼と
   # エスカレーションだけはコメントする（エージェント/人間への受け渡しのため）。
   auto-merge-recheck:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_run'
+    concurrency:
+      group: auto-merge-recheck
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
