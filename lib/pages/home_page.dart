@@ -521,7 +521,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final kifLimit = (settings.get('kifLimit') ?? defaultKifLimit) as int;
     if (currentKifCount >= kifLimit) {
       if (context.mounted) {
-        Navigator.pop(context);
         KifRewardSetting(settings: settings).showConfirmationDialog(context);
       }
       return;
