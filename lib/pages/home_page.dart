@@ -908,6 +908,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         // カードを掴んだままタブをまたげる。
                         ? SortTabSlideView(
                             controller: _tabController!,
+                            // カードを掴んでいないときだけ横スワイプで
+                            // タブ移動できるようにする。
+                            swipeEnabled: !_isSortDragging,
                             children: tabs
                                 .map((t) => _buildKifList(t, tabs))
                                 .toList(),

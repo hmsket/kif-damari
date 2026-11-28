@@ -155,6 +155,28 @@ Future<void> _enterSortMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// カードを掴まずに、リスト上を左右へスワイプする。
+Future<void> _swipeHorizontally(
+  WidgetTester tester,
+  Finder source, {
+  required bool left,
+}) async {
+  final start = tester.getCenter(source);
+  final delta = Offset(left ? -300 : 300, 0);
+  final gesture = await tester.startGesture(start);
+  await tester.pump();
+  const steps = 10;
+  for (var i = 1; i <= steps; i++) {
+    await gesture.moveTo(start + delta * (i / steps));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+double _textDx(WidgetTester tester, String text) =>
+    tester.getTopLeft(find.text(text)).dx;
+
 Future<TestGesture> _startLongPressDrag(WidgetTester tester, Finder card) async {
   final gesture = await tester.startGesture(tester.getCenter(card));
   await tester.pump();
@@ -361,6 +383,54 @@ void main() {
     if (hiveDir.existsSync()) {
       hiveDir.deleteSync(recursive: true);
     }
+  });
+
+  testWidgets('グリッド: 並び替えモードでカードを持たずに横スワイプすると前後のタブへ移動する',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+    await tester.runAsync(() => AppSettings().set('homeViewMode', 'grid'));
+    final kifDao = _FakeKifDao(_kifsWithTargets());
+    await _pumpHomePage(tester, _FakeTabDao(_tabs()), kifDao);
+    await _enterSortMode(tester);
+    expect(find.text('並び替えモード'), findsOneWidget);
+
+    // 左スワイプで次のタブへ移動する。
+    await _swipeHorizontally(tester, find.text('移動元1'), left: true);
+    expect(find.text('並び替えモード'), findsOneWidget);
+    expect(_textDx(tester, '移動先1'), greaterThanOrEqualTo(0));
+    expect(_textDx(tester, '移動先1'), lessThan(_screenWidth));
+    expect(_textDx(tester, '移動元1'), lessThan(0));
+
+    // 右スワイプで前のタブへ戻る。
+    await _swipeHorizontally(tester, find.text('移動先1'), left: false);
+    expect(find.text('並び替えモード'), findsOneWidget);
+    expect(_textDx(tester, '移動元1'), greaterThanOrEqualTo(0));
+    expect(_textDx(tester, '移動元1'), lessThan(_screenWidth));
+    expect(_textDx(tester, '移動先1'), greaterThanOrEqualTo(_screenWidth));
+  });
+
+  testWidgets('リスト: 並び替えモードでカードを持たずに横スワイプすると前後のタブへ移動する',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+    await tester.runAsync(() => AppSettings().set('homeViewMode', 'list'));
+    final kifDao = _FakeKifDao(_kifsWithTargets());
+    await _pumpHomePage(tester, _FakeTabDao(_tabs()), kifDao);
+    await _enterSortMode(tester);
+    expect(find.text('並び替えモード'), findsOneWidget);
+
+    // 左スワイプで次のタブへ移動する。
+    await _swipeHorizontally(tester, find.text('移動元1'), left: true);
+    expect(find.text('並び替えモード'), findsOneWidget);
+    expect(_textDx(tester, '移動先1'), greaterThanOrEqualTo(0));
+    expect(_textDx(tester, '移動先1'), lessThan(_screenWidth));
+    expect(_textDx(tester, '移動元1'), lessThan(0));
+
+    // 右スワイプで前のタブへ戻る。
+    await _swipeHorizontally(tester, find.text('移動先1'), left: false);
+    expect(find.text('並び替えモード'), findsOneWidget);
+    expect(_textDx(tester, '移動元1'), greaterThanOrEqualTo(0));
+    expect(_textDx(tester, '移動元1'), lessThan(_screenWidth));
+    expect(_textDx(tester, '移動先1'), greaterThanOrEqualTo(_screenWidth));
   });
 
   testWidgets('グリッド: 右端に留まると右のタブへ切り替わり、そのままドロップで移動できる',
