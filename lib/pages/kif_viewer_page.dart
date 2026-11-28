@@ -848,9 +848,7 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                       duration: const Duration(milliseconds: 150),
                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
                       decoration: BoxDecoration(
-                        color: hasBranch
-                            ? Colors.orange[100]
-                            : (_isOverlayDialActive ? Colors.blue[50] : Colors.white),
+                        color: hasBranch ? Colors.orange[100] : Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
