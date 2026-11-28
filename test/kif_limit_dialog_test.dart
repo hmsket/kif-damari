@@ -43,7 +43,10 @@ Future<void> _pumpHomePage(WidgetTester tester) async {
 
 Future<void> _openLimitDialog(WidgetTester tester) async {
   await tester.tap(find.text('棋譜を追加する'));
-  await tester.pumpAndSettle();
+  // 広告準備中のインジケーターはアニメーションし続けるため、
+  // ダイアログ表示中は pumpAndSettle せず、表示アニメーション分だけ進める。
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
   expect(find.text('棋譜上限数の拡張'), findsOneWidget);
 }
 
@@ -54,9 +57,7 @@ Future<void> _expectHomePageIsInteractive(WidgetTester tester) async {
   expect(find.text('タブA'), findsOneWidget);
 
   // 再度「棋譜を追加する」をタップできれば、バリアにタップを吸われていない。
-  await tester.tap(find.text('棋譜を追加する'));
-  await tester.pumpAndSettle();
-  expect(find.text('棋譜上限数の拡張'), findsOneWidget);
+  await _openLimitDialog(tester);
   await tester.tap(find.text('キャンセル'));
   await tester.pumpAndSettle();
 }

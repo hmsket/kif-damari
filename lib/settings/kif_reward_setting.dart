@@ -130,7 +130,7 @@ class _KifRewardDialogState extends State<_KifRewardDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('動画広告を最後まで視聴すると、追加できる棋譜の上限数が${addKifLimit}つ増えます。'),
+          Text('動画広告を最後まで視聴すると、追加できる棋譜の上限数が$addKifLimitつ増えます。'),
           if (!isReady) ...[
             const SizedBox(height: 16),
             const SizedBox(
