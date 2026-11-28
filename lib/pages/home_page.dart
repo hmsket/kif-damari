@@ -27,7 +27,6 @@ import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
-import 'package:kifdamari/widgets/kif_search_view.dart';
 import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
@@ -79,10 +78,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   /// 現在表示しているタブ ID（外部ドラッグの挿入表示先の判定に使う）。
   int? _activeTabId;
-
-  bool _isSearching = false;
-  String _searchQuery = '';
-  final TextEditingController _searchController = TextEditingController();
 
   final List<String> _incomingKifUris = [];
   bool _isProcessingIncomingKif = false;
@@ -193,28 +188,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     setState(() {
       _currentMode = mode;
     });
-  }
-
-  void _openSearch() {
-    _syncTabIndex();
-    setState(() {
-      _isSearching = true;
-      _searchQuery = '';
-      _searchController.clear();
-    });
-  }
-
-  void _closeSearch() {
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _isSearching = false;
-      _searchQuery = '';
-      _searchController.clear();
-    });
-  }
-
-  void _clearSearch() {
-    _closeSearch();
   }
 
   void _refresh() {
@@ -572,7 +545,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     BackupService.restoreRevision.removeListener(_onRestoreCompleted);
     _cancelEdgeTimer();
     _tabController?.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -628,45 +600,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           drawer: const HomeDrawer(),
           appBar: AppBar(
             backgroundColor: const Color(0XFFFFFFFF),
-            leading: _isSearching
-                ? IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    tooltip: '検索を閉じる',
-                    onPressed: _closeSearch,
-                  )
-                : null,
-            title: _isSearching
-                ? TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    decoration: const InputDecoration(
-                      hintText: 'タイトル・詳細を検索',
-                      border: InputBorder.none,
-                      isDense: true,
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                  )
-                : Row(
-                    children: [
-                      if (_currentMode != AppMode.normal) ...[
-                        ModeBadge(mode: _currentMode),
-                      ],
-                    ],
-                  ),
-            actions: _isSearching
-                ? <Widget>[
-                    IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'クリア',
-                      onPressed: _clearSearch,
-                    ),
-                  ]
-                : <Widget>[
+            title: Row(
+              children: [
+                if (_currentMode != AppMode.normal) ...[
+                  ModeBadge(mode: _currentMode),
+                ],
+              ],
+            ),
+            actions: <Widget>[
                 if (_currentMode != AppMode.normal) ...[
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -727,11 +668,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ],
                 )
               ] else ...[
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: '検索',
-                  onPressed: _openSearch,
-                ),
                 MenuAnchor(
                   style: AppPopupMenuStyle.menuStyle,
                   builder: (BuildContext context, MenuController controller, Widget? child) {
@@ -813,7 +749,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ),
               ]
             ],
-            bottom: (_isSearching || tabs.isEmpty)
+            bottom: tabs.isEmpty
                 ? null
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(48.0),
@@ -872,7 +808,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                   ),
           ),
-          bottomNavigationBar: hasSelection && !_isSearching
+          bottomNavigationBar: hasSelection
               ? SafeArea(
                   child: Container(
                     color: Colors.red.shade50,
@@ -905,63 +841,54 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: Stack(
               key: _listAreaKey,
               children: [
-                // 検索中もタブ表示を保持して、閉じたときに
-                // 元のタブ・スクロール位置へ戻れるようにする。
-                Offstage(
-                  offstage: _isSearching,
-                  child: tabs.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 40.0),
-                            child: OutlinedButton.icon(
-                              onPressed: () => showAddTabDialog(context, _refresh),
-                              icon: const Icon(Icons.add, size: 20),
-                              label: const Text(
-                                'タブを追加する',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                tabs.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 40.0),
+                          child: OutlinedButton.icon(
+                            onPressed: () => showAddTabDialog(context, _refresh),
+                            icon: const Icon(Icons.add, size: 20),
+                            label: const Text(
+                              'タブを追加する',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
                               ),
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: Colors.white, // 背景色を白に設定（地グレーとの境界を出す）
-                                foregroundColor: Colors.black87, // 文字・アイコン色を濃いグレー/黒系に設定
-                                side: BorderSide.none, // 枠線なし
-                                elevation: 0, // 影なし（フラットな見た目）
-                                shape: const StadiumBorder(), // カプセル型の丸み
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white, // 背景色を白に設定（地グレーとの境界を出す）
+                              foregroundColor: Colors.black87, // 文字・アイコン色を濃いグレー/黒系に設定
+                              side: BorderSide.none, // 枠線なし
+                              elevation: 0, // 影なし（フラットな見た目）
+                              shape: const StadiumBorder(), // カプセル型の丸み
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
                               ),
                             ),
                           ),
-                        )
-                      : _currentMode == AppMode.sort
-                          // 並び替え中は全タブをレイアウトしたまま、
-                          // タブ切り替え時は横方向へスライドさせる。
-                          // ドラッグ元が画面外でもジオメトリを保てるため、
-                          // カードを掴んだままタブをまたげる。
-                          ? SortTabSlideView(
-                              controller: _tabController!,
-                              children: tabs
-                                  .map((t) => _buildKifList(t, tabs))
-                                  .toList(),
-                            )
-                          : TabBarView(
-                              controller: _tabController,
-                              physics: hasSelection
-                                  ? const NeverScrollableScrollPhysics()
-                                  : const BouncingScrollPhysics(),
-                              children: tabs
-                                  .map((t) => _buildKifList(t, tabs))
-                                  .toList(),
-                            ),
-                ),
-                if (_isSearching)
-                  Positioned.fill(
-                    child: KifSearchView(query: _searchQuery),
-                  ),
+                        ),
+                      )
+                    : _currentMode == AppMode.sort
+                        // 並び替え中は全タブをレイアウトしたまま、
+                        // タブ切り替え時は横方向へスライドさせる。
+                        // ドラッグ元が画面外でもジオメトリを保てるため、
+                        // カードを掴んだままタブをまたげる。
+                        ? SortTabSlideView(
+                            controller: _tabController!,
+                            children: tabs
+                                .map((t) => _buildKifList(t, tabs))
+                                .toList(),
+                          )
+                        : TabBarView(
+                            controller: _tabController,
+                            physics: hasSelection
+                                ? const NeverScrollableScrollPhysics()
+                                : const BouncingScrollPhysics(),
+                            children: tabs
+                                .map((t) => _buildKifList(t, tabs))
+                                .toList(),
+                          ),
               ],
             ),
           ),
