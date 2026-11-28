@@ -1,0 +1,77 @@
+name: queue-keepalive
+
+# キューの連鎖が止まっているときに、先頭の Issue を自動で放出する保険。
+#
+# 通常は spiral-next が「PRマージ / ワークフロー完了」を検知して次の Issue に
+# opencode ラベルを貼る (連鎖)。しかし
+#   - run が PR を作らずに終わった
+#   - 誰も動いていない時間帯に新しい Issue がキューへ追加された
+# ような場合、連鎖のきっかけが無く、キューが止まったままになる
+# (朝の watchdog は1日1回だけ)。
+#
+# このワークフローは20分ごとに起きて、次を確認する:
+#   1. open な PR がある        → 連鎖は動いている。何もしない
+#   2. opencode の run が実行中/待機中 → 動いている。何もしない
+#   3. opencode ラベル付き open Issue が直近2時間以内に更新された
+#                                → 実行中扱い。何もしない
+#   4. どれにも当たらない (連鎖が止まっている)
+#      → spiral-queue の最小番号で、まだ opencode ラベルが無い Issue に
+#        opencode ラベルを貼る (auto-fire が発火コメントを投稿して開始する)
+#
+# ラベル貼付には OPENCODE_PAT を使う (GITHUB_TOKEN のイベントは
+# 後段ワークフローを起動しないという GitHub の連鎖防止仕様のため)。
+# ラベル済みなのに止まっている Issue の再発火は、このワークフローの範囲外
+# (ci-autofix と手動再発火で扱う)。
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  actions: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Release the head of the queue if the chain is idle
+        env:
+          GH_TOKEN: ${{ secrets.OPENCODE_PAT }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+
+          # 1. open PR があるか
+          prs=$(gh api "repos/$repo/pulls?state=open" --jq 'length')
+          if [ "$prs" -gt 0 ]; then
+            echo "open PR exists ($prs): chain is moving, nothing to do"
+            exit 0
+          fi
+
+          # 2. opencode の run が実行中/待機中か (読み取りは GITHUB_TOKEN で)
+          running=$(GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api "repos/$repo/actions/workflows/opencode.yml/runs?status=in_progress" --jq '.total_count')
+          queued=$(GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api "repos/$repo/actions/workflows/opencode.yml/runs?status=queued" --jq '.total_count')
+          if [ "$running" -gt 0 ] || [ "$queued" -gt 0 ]; then
+            echo "opencode run active (in_progress=$running queued=$queued): nothing to do"
+            exit 0
+          fi
+
+          # 3. opencode ラベル付き open Issue が直近2時間以内に更新されたか
+          cutoff=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          active=$(gh api "repos/$repo/issues?state=open&labels=opencode" --jq "[.[] | select(.pull_request == null and .updated_at > \"$cutoff\")] | length")
+          if [ "$active" -gt 0 ]; then
+            echo "recently-updated opencode issue exists: treating as in-flight"
+            exit 0
+          fi
+
+          # 4. 先頭のキュー Issue を放出
+          next=$(gh api "repos/$repo/issues?state=open&labels=spiral-queue" --jq '[.[] | select(.pull_request == null) | select(.labels | map(.name) | contains(["opencode"]) | not)] | sort_by(.number) | .[0].number // empty')
+          if [ -z "$next" ]; then
+            echo "queue is empty: nothing to release"
+            exit 0
+          fi
+          gh api -X POST "repos/$repo/issues/$next/labels" -f labels[]='opencode'
+          echo "released issue #$next (added opencode label)"

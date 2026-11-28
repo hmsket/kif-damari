@@ -1,0 +1,82 @@
+name: queue-autostart
+
+# Issue が作られた瞬間に、連鎖が止まっていればその Issue を即開始する。
+#
+# ルール (ユーザー決定 2026-11-29):
+#   Issue 作成時、opencode ラベルが付いた open Issue が他に無ければ、
+#   今作った Issue に opencode ラベルを貼る (auto-fire が発火させる)。
+#   すでに誰かが走っている (opencode ラベル付き Issue がある) 場合は
+#   何もしない ― その Issue はキューの順番待ちになり、spiral-next が
+#   連鎖で放出する。
+#
+# 対象の絞り込み:
+#   - spiral-queue ラベル付きの Issue … 通常のキュー投入 (Muse 経由)
+#   - ラベルが何も付いていない Issue … ユーザーが GitHub で直接作った作業指示とみなし、
+#     spiral-queue / auto-merge-ok / opencode の3ラベルを付ける
+#   - 上記以外のラベルが付いている Issue は意図があるものとして触らない
+#
+# 連鎖が途中で切れた場合 (run が PR なしで終わる等) は queue-keepalive が
+# 20分ごとの巡回で拾う。本ワークフローは「作った瞬間の即開始」担当。
+#
+# ラベル貼付には OPENCODE_PAT を使う (GITHUB_TOKEN のイベントは後段
+# ワークフローを起動しないという GitHub の連鎖防止仕様のため)。
+# 同時作成時の二重貼付を防ぐため、concurrency で直列化する。
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: queue-autostart
+  cancel-in-progress: false
+
+jobs:
+  autostart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the new issue if nothing is running
+        env:
+          GH_TOKEN: ${{ secrets.OPENCODE_PAT }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          num="${ISSUE_NUMBER:-}"
+          if [ -z "$num" ]; then
+            echo "manual run without an issue number: nothing to do"
+            exit 0
+          fi
+
+          # 対象判定: spiral-queue 付き、またはラベル無し の Issue のみ
+          labels=$(gh api "repos/$repo/issues/$num" --jq '[.labels[].name]')
+          echo "issue #$num labels: $labels"
+          has_queue=$(echo "$labels" | python3 -c "import json,sys; print('yes' if 'spiral-queue' in json.load(sys.stdin) else 'no')")
+          label_count=$(echo "$labels" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")
+          if [ "$has_queue" != "yes" ] && [ "$label_count" != "0" ]; then
+            echo "not a queue candidate (has other labels): skip"
+            exit 0
+          fi
+
+          # 走行中チェック: 自分以外に opencode ラベル付き open Issue があるか
+          others=$(gh api "repos/$repo/issues?state=open&labels=opencode" --jq "[.[] | select(.pull_request == null and .number != $num)] | length")
+          if [ "$others" -gt 0 ]; then
+            echo "another issue is already running: #$num waits in the queue"
+            # キュー候補として最低限のラベルだけ揃えておく
+            if [ "$has_queue" != "yes" ]; then
+              gh api -X POST "repos/$repo/issues/$num/labels" -f labels[]='spiral-queue' -f labels[]='auto-merge-ok'
+              echo "added spiral-queue + auto-merge-ok to #$num"
+            fi
+            exit 0
+          fi
+
+          # 誰も走っていない → この Issue を開始する
+          if [ "$has_queue" != "yes" ]; then
+            gh api -X POST "repos/$repo/issues/$num/labels" -f labels[]='spiral-queue' -f labels[]='auto-merge-ok'
+          fi
+          gh api -X POST "repos/$repo/issues/$num/labels" -f labels[]='opencode'
+          echo "started issue #$num (added opencode label)"
