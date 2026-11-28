@@ -74,8 +74,8 @@ void main() {
     await _pumpDialog(tester);
     expect(_scrollOffset(tester), 0);
 
-    final start = tester.getCenter(find.text('タブ1'));
-    await _dragBy(tester, start, const Offset(0, -200));
+    final start = tester.getCenter(find.text('タブ3'));
+    await _dragBy(tester, start, const Offset(0, -150));
 
     expect(_scrollOffset(tester), greaterThan(0));
   });
