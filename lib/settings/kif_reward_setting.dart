@@ -41,63 +41,18 @@ class KifRewardSetting extends StatelessWidget {
     );
   }
 
-  void 
-  showConfirmationDialog(BuildContext context) {
+  void showConfirmationDialog(BuildContext context) {
     final adManager = RewardAdManager();
 
     showDialog(
       context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final isReady = adManager.isAdReady;
-
-            Timer? timer;
-            if (!isReady) {
-              timer = Timer(const Duration(seconds: 1), () {
-                if (context.mounted) {
-                  setDialogState(() {});
-                }
-              });
-            }
-
-            return AlertDialog(
-              title: const Text('棋譜上限数の拡張'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('動画広告を最後まで視聴すると、追加できる棋譜の上限数が${addKifLimit}つ増えます。'),
-                  if (!isReady) ...[
-                    const SizedBox(height: 16),
-                    const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ]
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    timer?.cancel();
-                    Navigator.pop(context);
-                  },
-                  child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
-                ),
-                ElevatedButton(
-                  onPressed: isReady
-                      ? () {
-                          timer?.cancel();
-                          Navigator.pop(context);
-                          _showAdAndGrantReward(context);
-                        }
-                      : null,
-                  child: Text(isReady ? '視聴して増やす' : '広告を準備中...'),
-                ),
-              ],
-            );
+      barrierDismissible: true,
+      builder: (BuildContext dialogContext) {
+        return _KifRewardDialog(
+          adManager: adManager,
+          onWatchPressed: () {
+            Navigator.pop(dialogContext);
+            _showAdAndGrantReward(context);
           },
         );
       },
@@ -124,6 +79,78 @@ class KifRewardSetting extends StatelessWidget {
           const SnackBar(content: Text('広告の表示に失敗しました。しばらく経ってから再度お試しください。')),
         );
       },
+    );
+  }
+}
+
+class _KifRewardDialog extends StatefulWidget {
+  const _KifRewardDialog({
+    required this.adManager,
+    required this.onWatchPressed,
+  });
+
+  final RewardAdManager adManager;
+  final VoidCallback onWatchPressed;
+
+  @override
+  State<_KifRewardDialog> createState() => _KifRewardDialogState();
+}
+
+class _KifRewardDialogState extends State<_KifRewardDialog> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleAdReadyCheck();
+  }
+
+  void _scheduleAdReadyCheck() {
+    _timer?.cancel();
+    if (widget.adManager.isAdReady) return;
+    _timer = Timer(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleAdReadyCheck();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isReady = widget.adManager.isAdReady;
+
+    return AlertDialog(
+      title: const Text('棋譜上限数の拡張'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('動画広告を最後まで視聴すると、追加できる棋譜の上限数が${addKifLimit}つ増えます。'),
+          if (!isReady) ...[
+            const SizedBox(height: 16),
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ]
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          onPressed: isReady ? widget.onWatchPressed : null,
+          child: Text(isReady ? '視聴して増やす' : '広告を準備中...'),
+        ),
+      ],
     );
   }
 }
