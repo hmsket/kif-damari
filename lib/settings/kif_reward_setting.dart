@@ -62,41 +62,119 @@ class KifRewardSetting extends StatelessWidget {
               });
             }
 
-            return AlertDialog(
-              title: const Text('棋譜上限数の拡張'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('動画広告を最後まで視聴すると、追加できる棋譜の上限数が${addKifLimit}つ増えます。'),
-                  if (!isReady) ...[
-                    const SizedBox(height: 16),
-                    const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ]
-                ],
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28.0), // ダイアログ全体の角丸(28px)に統一
               ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    timer?.cancel();
-                    Navigator.pop(context);
-                  },
-                  child: const Text('キャンセル', style: TextStyle(color: Colors.grey)),
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // タイトル
+                    const Text(
+                      '棋譜上限数の拡張',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+
+                    // 説明文
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '動画広告を最後まで視聴すると、追加できる棋譜の上限数が${addKifLimit}つ増えます。',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (!isReady) ...[
+                          const SizedBox(height: 16),
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ]
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+
+                    // 右寄せボタンエリア（カプセル型ボタン）
+                    // 文言が長い場合でもはみ出さないよう Wrap で折り返す
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          // キャンセルボタン (カプセル型)
+                          OutlinedButton(
+                            onPressed: () {
+                              timer?.cancel();
+                              Navigator.pop(context);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.black87,
+                              side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+                              shape: const StadiumBorder(), // 完全な丸み（カプセル型）
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                            ),
+                            child: const Text(
+                              'キャンセル',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+
+                          // 視聴ボタン (カプセル型)
+                          ElevatedButton(
+                            onPressed: isReady
+                                ? () {
+                                    timer?.cancel();
+                                    Navigator.pop(context);
+                                    _showAdAndGrantReward(context);
+                                  }
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF222222),
+                              foregroundColor: Colors.white,
+                              shape: const StadiumBorder(), // 完全な丸み（カプセル型）
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                            ),
+                            child: Text(
+                              isReady ? '視聴して増やす' : '広告を準備中...',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                ElevatedButton(
-                  onPressed: isReady
-                      ? () {
-                          timer?.cancel();
-                          Navigator.pop(context);
-                          _showAdAndGrantReward(context);
-                        }
-                      : null,
-                  child: Text(isReady ? '視聴して増やす' : '広告を準備中...'),
-                ),
-              ],
+              ),
             );
           },
         );
