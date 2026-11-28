@@ -22,6 +22,7 @@ import 'package:kifdamari/widgets/mode_badge.dart';
 import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
+import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
 import 'package:kifdamari/dialogs/delete_tab_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
@@ -229,13 +230,41 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  // 現在のタブにおける選択件数を取得
+  // 全タブ合計の選択件数を取得
   int _getSelectedCount(List<TabEntity> tabs) {
     if (tabs.isEmpty || _currentMode != AppMode.delete) return 0;
-    if (_currentTabIndex >= tabs.length) return 0;
-    final currentTabId = tabs[_currentTabIndex].id;
-    final state = _listKeys[currentTabId]?.currentState;
-    return state?.selectedCount ?? 0;
+    var total = 0;
+    for (final tab in tabs) {
+      final state = _listKeys[tab.id!]?.currentState;
+      total += state?.selectedCount ?? 0;
+    }
+    return total;
+  }
+
+  /// 全タブで選択されている棋譜をまとめて削除する。
+  Future<void> _deleteSelectedKifsAcrossTabs(List<TabEntity> tabs) async {
+    final selectedByTab = <int, Set<int>>{};
+    final allSelectedIds = <int>[];
+    for (final tab in tabs) {
+      final state = _listKeys[tab.id!]?.currentState;
+      final ids = state?.selectedKifIds ?? const <int>{};
+      if (ids.isEmpty) continue;
+      selectedByTab[tab.id!] = Set.of(ids);
+      allSelectedIds.addAll(ids);
+    }
+    if (allSelectedIds.isEmpty) return;
+
+    showDeleteSelectedKifsDialog(context, allSelectedIds.length, () async {
+      await _kifDao.deleteKifs(allSelectedIds);
+      for (final tabId in selectedByTab.keys) {
+        final state = _listKeys[tabId]?.currentState;
+        state?.clearSelection();
+        // 削除したタブが現在表示されていなくても、次に開いたときに
+        // 古い一覧が残らないよう再読み込みする。
+        state?.refreshFromParent();
+      }
+      if (mounted) _refresh();
+    });
   }
 
   void _cancelEdgeTimer() {
@@ -664,11 +693,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               _updateMode(AppMode.normal);
                             } else if (_currentMode == AppMode.delete) {
                               if (tabs.isNotEmpty) {
-                                final currentTabId = tabs[_currentTabIndex].id;
-                                final state = _listKeys[currentTabId]?.currentState;
-                                if (state != null) {
-                                  await state.deleteSelectedKifs();
-                                }
+                                await _deleteSelectedKifsAcrossTabs(tabs);
                               }
                             } else if (_currentMode == AppMode.edit) {
                               _updateMode(AppMode.normal);
@@ -779,11 +804,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
-                        onTap: (index) {
-                          if (hasSelection && index != _currentTabIndex) {
-                            _tabController?.animateTo(_currentTabIndex);
-                          }
-                        },
                         tabs: tabs.map((t) {
                           return Tab(
                             child: Row(
@@ -831,7 +851,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         const Icon(Icons.info_outline, color: Colors.red, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          '$selectedCount件選択中、他のタブには移動できません',
+                          '$selectedCount件選択中',
                           style: widget.useGoogleFonts
                               ? GoogleFonts.notoSansJp(
                                   color: Colors.red.shade800,
@@ -894,9 +914,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           )
                         : TabBarView(
                             controller: _tabController,
-                            physics: hasSelection
-                                ? const NeverScrollableScrollPhysics()
-                                : const BouncingScrollPhysics(),
+                            physics: const BouncingScrollPhysics(),
                             children: tabs
                                 .map((t) => _buildKifList(t, tabs))
                                 .toList(),
