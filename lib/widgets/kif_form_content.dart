@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
-import 'package:kifdamari/snackbars/show_error_snackbar.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
 import 'package:kifdamari/widgets/constants.dart';
 import 'package:kifdamari/widgets/kif_colors.dart';
@@ -64,10 +63,6 @@ class _KifFormContentState extends State<KifFormContent> {
     super.dispose();
   }
 
-  void _showThumbnailInfoSnackBar() {
-    ShowErrorSnackbar.show(context, '盤面サムネイルは棋譜再生画面から変更してください');
-  }
-
   Color _getLabelColor(FocusNode focusNode) {
     if (widget.errorMessage != null) {
       return Colors.redAccent;
@@ -112,89 +107,57 @@ class _KifFormContentState extends State<KifFormContent> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // プレビューカード
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Color(_selectedColor),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCCCCCC), width: 1.0),
+                      // タイトル入力フィールド
+                      TextField(
+                        controller: _titleController,
+                        style: const TextStyle(fontSize: 14, color: Colors.black87),
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: 'タイトル',
+                          hintText: 'タイトルを入力',
+                          hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
+                          labelStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
+                          filled: true,
+                          fillColor: const Color(0xFFFAFAFA),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
+                          ),
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            GestureDetector(
-                              onTap: _showThumbnailInfoSnackBar,
-                              child: SizedBox(
-                                width: 100,
-                                height: 100,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Image.asset('assets/images/initial.png', fit: BoxFit.contain),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: SizedBox(
-                                height: 100,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(0, 6, 8, 6),
-                                  child: Column(
-                                    children: [
-                                      TextField(
-                                        controller: _titleController,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                                        onChanged: (_) => setState(() {}),
-                                        decoration: InputDecoration(
-                                          hintText: 'タイトルを入力',
-                                          hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 12),
-                                          filled: true,
-                                          fillColor: Colors.black.withOpacity(0.03),
-                                          isDense: true,
-                                          contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-                                          border: InputBorder.none,
-                                          enabledBorder: UnderlineInputBorder(
-                                            borderSide: BorderSide(color: Colors.black.withOpacity(0.2), width: 1),
-                                          ),
-                                          focusedBorder: const UnderlineInputBorder(
-                                            borderSide: BorderSide(color: Color(0xFF222222), width: 1.5),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _detailController,
-                                          style: const TextStyle(fontSize: 11, color: Colors.black87),
-                                          maxLines: null,
-                                          expands: true,
-                                          textAlignVertical: TextAlignVertical.top,
-                                          onChanged: (_) => setState(() {}),
-                                          decoration: InputDecoration(
-                                            hintText: '詳細を入力',
-                                            hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 11),
-                                            filled: true,
-                                            fillColor: Colors.black.withOpacity(0.03),
-                                            isDense: true,
-                                            contentPadding: const EdgeInsets.all(4),
-                                            border: InputBorder.none,
-                                            enabledBorder: UnderlineInputBorder(
-                                              borderSide: BorderSide(color: Colors.black.withOpacity(0.2), width: 1),
-                                            ),
-                                            focusedBorder: const UnderlineInputBorder(
-                                              borderSide: BorderSide(color: Color(0xFF222222), width: 1.5),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // 詳細入力フィールド
+                      TextField(
+                        controller: _detailController,
+                        style: const TextStyle(fontSize: 14, color: Colors.black87),
+                        minLines: 3,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.top,
+                        decoration: InputDecoration(
+                          labelText: '詳細',
+                          hintText: '詳細を入力',
+                          hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
+                          labelStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
+                          alignLabelWithHint: true,
+                          filled: true,
+                          fillColor: const Color(0xFFFAFAFA),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
