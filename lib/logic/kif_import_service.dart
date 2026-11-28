@@ -65,6 +65,12 @@ class KifImportService {
           info['対局日時'] ??
           info['日付'] ??
           '',
+      '日時': info['日時'] ??
+          info['対局日'] ??
+          info['開始日時'] ??
+          info['対局日時'] ??
+          info['日付'] ??
+          '',
     };
     info.forEach((key, value) {
       values[key] = value;

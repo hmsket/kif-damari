@@ -1812,6 +1812,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
       '棋戦': info['棋戦'] ?? info['イベント'] ?? '',
       '戦型': info['戦型'] ?? '',
       '対局日': info['対局日'] ?? info['開始日時'] ?? info['対局日時'] ?? info['日付'] ?? '',
+      '日時': info['日時'] ?? info['対局日'] ?? info['開始日時'] ?? info['対局日時'] ?? info['日付'] ?? '',
     };
 
     info.forEach((key, value) {
