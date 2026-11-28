@@ -256,9 +256,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   /// 現在のタブ以外の一覧に残っている、外部ドラッグの挿入表示を消す。
-  void _clearExternalSortInsertion() {
-    for (final key in _listKeys.values) {
-      key.currentState?.clearExternalInsertion();
+  ///
+  /// [exceptTabId] を渡すと、そのタブの一覧だけは挿入表示を残す。
+  /// 別タブへのドロップ確定時、移動先の隙間を実データ反映まで保つために使う。
+  void _clearExternalSortInsertion({int? exceptTabId}) {
+    for (final entry in _listKeys.entries) {
+      if (entry.key == exceptTabId) continue;
+      entry.value.currentState?.clearExternalInsertion();
     }
   }
 
@@ -424,7 +428,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           globalPosition,
           draggedRect: draggedRect,
         );
-    _clearExternalSortInsertion();
+    // 移動先の挿入用の隙間はここでは消さない。実データが反映される瞬間に
+    // 隙間を消してシフトを即座にゼロへ戻すことで、ドロップ時にカードが
+    // 一瞬散らばるのを防ぐ（KifListWidget 側で処理する）。
+    _clearExternalSortInsertion(exceptTabId: targetTabId);
     _sortSourceTabId = null;
     _moveKifToTab(kif, targetTabId, tabs, insertionIndex);
     return true;
@@ -438,7 +445,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     int? targetIndex,
   ]) async {
     final targetTabs = tabs.where((t) => t.id == targetTabId).toList();
-    if (targetTabs.isEmpty) return;
+    if (targetTabs.isEmpty) {
+      _listKeys[targetTabId]?.currentState?.clearExternalInsertion();
+      return;
+    }
     final fromTabId = kif.tabId;
     try {
       // 未保存の同一タブ内並び替えを先に確定させ、残りの順序を保つ。
@@ -459,6 +469,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _listKeys[targetTabId]?.currentState?.refreshFromParent();
     } catch (e) {
       debugPrint('棋譜のタブ移動に失敗しました: $e');
+      // 移動できなかった場合は、残したままの挿入用の隙間を閉じる。
+      _listKeys[targetTabId]?.currentState?.clearExternalInsertion();
       if (mounted) ShowErrorSnackbar.show(context, '棋譜を移動できませんでした');
     }
   }
