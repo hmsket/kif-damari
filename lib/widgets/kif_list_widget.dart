@@ -103,6 +103,17 @@ class KifListWidgetState extends State<KifListWidget>
 
   int get selectedCount => _selectedKifIds.length;
 
+  Set<int> get selectedKifIds => Set.unmodifiable(_selectedKifIds);
+
+  /// この一覧の選択状態をすべて解除する。
+  void clearSelection() {
+    if (_selectedKifIds.isEmpty) return;
+    setState(() {
+      _selectedKifIds.clear();
+    });
+    widget.onSelectionChanged?.call();
+  }
+
   bool get isKifEmpty {
     if (_tempKifs != null) return _tempKifs!.isEmpty;
     if (!_isFirstLoadDone) return true;
