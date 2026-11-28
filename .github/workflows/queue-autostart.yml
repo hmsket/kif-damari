@@ -3,11 +3,13 @@ name: queue-autostart
 # Issue が作られた瞬間に、連鎖が止まっていればその Issue を即開始する。
 #
 # ルール (ユーザー決定 2026-11-29):
-#   Issue 作成時、opencode ラベルが付いた open Issue が他に無ければ、
-#   今作った Issue に opencode ラベルを貼る (auto-fire が発火させる)。
-#   すでに誰かが走っている (opencode ラベル付き Issue がある) 場合は
-#   何もしない ― その Issue はキューの順番待ちになり、spiral-next が
-#   連鎖で放出する。
+#   Issue 作成時、無条件にその Issue へ opencode ラベルを貼る
+#   (auto-fire が発火させる)。
+#
+# 【v3 変更 2026-11-29】並列開発対応（ユーザー決定：競合はエージェントに
+# 解消させる／同時実行の上限は設けない ― 現実的に同時に建つ Issue は
+# 5件程度のため）。開発は全件並列、統合（マージ）は auto-merge v6 が
+# 番号順に直列＋再検証で行い、競合はエージェントが解消する。
 #
 # 対象の絞り込み:
 #   - spiral-queue ラベル付きの Issue … 通常のキュー投入 (Muse 経由)
@@ -62,19 +64,7 @@ jobs:
             exit 0
           fi
 
-          # 走行中チェック: 自分以外に opencode ラベル付き open Issue があるか
-          others=$(gh api "repos/$repo/issues?state=open&labels=opencode" --jq "[.[] | select(.pull_request == null and .number != $num)] | length")
-          if [ "$others" -gt 0 ]; then
-            echo "another issue is already running: #$num waits in the queue"
-            # キュー候補として最低限のラベルだけ揃えておく
-            if [ "$has_queue" != "yes" ]; then
-              gh api -X POST "repos/$repo/issues/$num/labels" -f labels[]='spiral-queue' -f labels[]='auto-merge-ok'
-              echo "added spiral-queue + auto-merge-ok to #$num"
-            fi
-            exit 0
-          fi
-
-          # 誰も走っていない → この Issue を開始する
+          # 上限なし: 作成された Issue は即開始する
           if [ "$has_queue" != "yes" ]; then
             gh api -X POST "repos/$repo/issues/$num/labels" -f labels[]='spiral-queue' -f labels[]='auto-merge-ok'
           fi
