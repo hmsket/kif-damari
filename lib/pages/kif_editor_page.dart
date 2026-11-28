@@ -926,8 +926,6 @@ class _KifEditorPageState extends State<KifEditorPage> {
               },
               child: Builder(
                 builder: (context) {
-                  final bool hasBranch = kifTree!.currentNode.nextNodes.length > 1;
-
                   final rawLabel = kifTree!.currentNode.moveLabel;
                   final parentState = kifTree!.currentNode.parent?.state;
                   final displayLabel = rawLabel != null && rawLabel.isNotEmpty
@@ -941,7 +939,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
                     decoration: BoxDecoration(
-                      color: hasBranch ? Colors.orange[100] : Colors.white,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
@@ -953,40 +951,29 @@ class _KifEditorPageState extends State<KifEditorPage> {
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Stack(
-                        alignment: Alignment.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '${kifTree!.currentNode.moveNumber}手目',
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.normal,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                displayLabel,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.black,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (hasBranch)
-                            const Positioned(
-                              top: -2,
-                              right: 0,
-                              child: Icon(Icons.alt_route, size: 12, color: Colors.orange),
+                          Text(
+                            '${kifTree!.currentNode.moveNumber}手目',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.normal,
+                              color: Colors.black,
                             ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            displayLabel,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.black,
+                              height: 1.1,
+                            ),
+                          ),
                         ],
                       ),
                     ),
