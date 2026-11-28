@@ -1,17 +1,31 @@
 name: flutter-ci
 
-# PR / main への push / 手動実行で、解析・テスト・APK ビルドを行う。
-# ビルド本体は scripts/ci_build.sh (opencode.yml の ci-build ジョブと共有)。
-# APK は固定リンクの dev リリースから取得するのが通常:
-#   https://github.com/hmsket/kif-damari/releases/download/dev/kifdamari.apk
+# 【v2 変更 2026-11-29】PR 検証の軽量化と、main ビルドの「最後の1回」化
+# （ユーザー要望: flutter-ci を毎回フルで流す必要があるのか、という見直し）。
+#
+# ジョブ構成:
+#   validate: 解析 + テストのみ。PR と main push の両方で走る。
+#             APK ビルドも署名も dev リリース公開もしない（数分で終わる）。
+#             自動マージの可否判定 (CI 成功) はこのジョブの結果で決まる。
+#   build:    main への push (と手動実行) のときだけ。従来どおり
+#             scripts/ci_build.sh で解析・テスト・署名・APK ビルド・
+#             dev リリース公開まで全部やる（合体後の最終状態での再検証も兼ねる）。
+#             concurrency の cancel-in-progress により、マージが連発したら
+#             古いビルドは自動キャンセルされ、最後の1回だけが完走して
+#             APK を公開する。
+#
+# 変わること:
+#   - PR の run では APK が作られなくなる（dev リリースは main の
+#     ビルドだけで更新される。「マージされた後に1回」が実態になる）
+#   - opencode.yml の ci-build ジョブは ci_build.sh を直接呼ぶ従来どおりで、
+#     このファイルの変更の影響を受けない
+#
+# 注意: validate の解析フラグ (--no-fatal-infos --no-fatal-warnings) は
+# ci_build.sh と二重管理になる。フラグを変えるときは両方を直すこと。
+#
 # 署名: Secrets に KEYSTORE_BASE64 / KEY_ALIAS / KEY_PASSWORD / STORE_PASSWORD が
 #   設定されていればそのキーストアで署名し、上書きインストールで更新できる。
-#
-# 【高速化 2026-11-23】
-#  1) Flutter を 3.47.9 に固定 (従来は channel: stable = 最新)。
-#     ci_build.sh も 3.47.9 固定なので、従来は「最新を入れてから
-#     3.47.9 を clone し直す」二重ダウンロードになっていた。
-#  2) setup-java に cache: gradle を追加 (Gradle の依存関係をキャッシュ)。
+# APK の固定リンク: https://github.com/hmsket/kif-damari/releases/download/dev/kifdamari.apk
 
 on:
   pull_request:
@@ -23,8 +37,40 @@ permissions:
   contents: write  # dev リリースへ APK を公開するために必要
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.9"
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: |
+          if [ -d test ]; then
+            flutter test
+          else
+            echo "test/ directory not found - skipping tests."
+          fi
+
+  build:
+    if: github.event_name != 'pull_request'
+    concurrency:
+      group: flutter-ci-build-main
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
