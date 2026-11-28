@@ -16,6 +16,7 @@ import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
 import 'package:kifdamari/widgets/circular_icon_background.dart';
 import 'package:kifdamari/widgets/constants.dart';
+import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
 import 'package:kifdamari/widgets/kif_colors.dart';
 import 'package:kifdamari/widgets/mode_badge.dart';
@@ -842,27 +843,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ),
           bottomNavigationBar: hasSelection
               ? SafeArea(
-                  child: Container(
-                    color: Colors.red.shade50,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.info_outline, color: Colors.red, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          '$selectedCount件選択中',
-                          style: widget.useGoogleFonts
-                              ? GoogleFonts.notoSansJp(
-                                  color: Colors.red.shade800,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                )
-                              : TextStyle(
-                                  color: Colors.red.shade800,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
+                        DeleteSelectionBadge(
+                          selectedCount: selectedCount,
+                          useGoogleFonts: widget.useGoogleFonts,
                         ),
                       ],
                     ),
