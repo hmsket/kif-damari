@@ -22,7 +22,12 @@ name: queue-autostart
 #
 # ラベル貼付には OPENCODE_PAT を使う (GITHUB_TOKEN のイベントは後段
 # ワークフローを起動しないという GitHub の連鎖防止仕様のため)。
-# 同時作成時の二重貼付を防ぐため、concurrency で直列化する。
+#
+# 【v3.1 変更 2026-11-29】concurrency による直列化を廃止。14件を一括作成
+# した際、GitHub の concurrency グループは「実行中1＋保留1」しか保持せず、
+# 保留中の run が後着にキャンセルされて2件 (#216/#224) ラベルが付かなかった。
+# ラベル付与は冪等で、二重に走っても auto-fire の二重発火防止が効くため、
+# 直列化なしで問題ない。
 
 on:
   issues:
@@ -31,10 +36,6 @@ on:
 
 permissions:
   issues: write
-
-concurrency:
-  group: queue-autostart
-  cancel-in-progress: false
 
 jobs:
   autostart:

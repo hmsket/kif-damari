@@ -840,7 +840,6 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                 },
                 child: Builder(
                   builder: (context) {
-                    final bool hasBranch = kifTree!.currentNode.nextNodes.length > 1;
                     final int currentMove = kifTree!.currentNode.moveNumber;
                     final String moveLabel = kifTree!.currentNode.moveLabel?.replaceAll(RegExp(r'\(.*\)'), '') ?? '';
 
@@ -848,7 +847,7 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                       duration: const Duration(milliseconds: 150),
                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
                       decoration: BoxDecoration(
-                        color: hasBranch ? Colors.orange[100] : Colors.white,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(

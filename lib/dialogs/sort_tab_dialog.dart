@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
@@ -70,26 +71,8 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                     itemCount: tempTabs.length,
                     buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
                     proxyDecorator: (child, index, animation) {
-                      return AnimatedBuilder(
-                        animation: animation,
-                        builder: (context, child) {
-                          return Material(
-                            elevation: 4,
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFCCCCCC),
-                                  width: 1,
-                                ),
-                              ),
-                              child: child,
-                            ),
-                          );
-                        },
+                      return Material(
+                        type: MaterialType.transparency,
                         child: child,
                       );
                     },
@@ -109,7 +92,7 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                               color: Colors.black87,
                             ),
                           ),
-                          trailing: ReorderableDragStartListener(
+                          trailing: _SortHandleDragStartListener(
                             index: index,
                             child: const Padding(
                               padding: EdgeInsets.all(8.0),
@@ -201,5 +184,28 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
     Navigator.pop(context);
 
     widget.onRefresh();
+  }
+}
+
+/// ハンドル領域のドラッグを、リストのスクロールより先に確定させる開始リスナー。
+///
+/// [ReorderableDragStartListener] は移動量がタッチスロップを超えてからでないと
+/// ドラッグを確定しないため、同じ領域を覆うリストのスクロール判定と競合する。
+/// 遅延ゼロの [DelayedMultiDragGestureRecognizer] を使うと、ポインタダウン直後に
+/// ドラッグが確定するので、ハンドルからは並び替えだけが始まる。
+class _SortHandleDragStartListener extends ReorderableDragStartListener {
+  const _SortHandleDragStartListener({
+    required super.child,
+    required super.index,
+    super.key,
+    super.enabled,
+  });
+
+  @override
+  MultiDragGestureRecognizer createRecognizer() {
+    return DelayedMultiDragGestureRecognizer(
+      debugOwner: this,
+      delay: Duration.zero,
+    );
   }
 }

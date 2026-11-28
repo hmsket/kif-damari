@@ -491,6 +491,14 @@ class _KifTreeViewState extends State<KifTreeView> with TickerProviderStateMixin
     return subtreeWidths[node]!;
   }
 
+  // ノード枠線のデフォルト色。縦線の色もこの値に揃えることで、
+  // テーマ（明るさ）が変わっても両者の色が一致し続ける。
+  Color _defaultNodeBorderColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Colors.grey[600]!
+        : Colors.grey[400]!;
+  }
+
   Widget _buildNodeWidget(GameNode node, Point<double> pos) {
     final double left = pos.x * columnWidth;
     final double top = pos.y * rowHeight;
@@ -498,6 +506,7 @@ class _KifTreeViewState extends State<KifTreeView> with TickerProviderStateMixin
     final bool isCurrent = node == widget.currentNode;
     final bool hasBranch = node.nextNodes.length > 1;
     final bool isRoot = node.moveNumber == 0;
+    final Color defaultBorderColor = _defaultNodeBorderColor(context);
 
     // 💡 修正点: 1手前（親ノード）の着手先座標を取得して「同」の判定に引き渡す
     final parentState = node.parent?.state;
@@ -525,7 +534,7 @@ class _KifTreeViewState extends State<KifTreeView> with TickerProviderStateMixin
                 ? Colors.orange[300]
                 : Colors.white,
             border: Border.all(
-              color: isCurrent ? Colors.orange[800]! : Colors.grey[400]!,
+              color: isCurrent ? Colors.orange[800]! : defaultBorderColor,
               width: isCurrent ? 2.5 : 1.5,
             ),
             borderRadius: BorderRadius.circular(8),
@@ -664,6 +673,7 @@ class _KifTreeViewState extends State<KifTreeView> with TickerProviderStateMixin
                             nodeWidth: nodeWidth,
                             nodeHeight: nodeHeight,
                             currentNode: widget.currentNode,
+                            lineColor: _defaultNodeBorderColor(context),
                           ),
                         ),
                       ),
@@ -705,6 +715,9 @@ class KifTreePainter extends CustomPainter {
   final double nodeHeight;
   final GameNode currentNode;
 
+  /// ノード枠線と同じ色。デフォルトはライトテーマのノード枠線色（grey[400]）。
+  final Color lineColor;
+
   KifTreePainter({
     required this.nodePositions,
     required this.rowHeight,
@@ -712,12 +725,13 @@ class KifTreePainter extends CustomPainter {
     required this.nodeWidth,
     required this.nodeHeight,
     required this.currentNode,
+    this.lineColor = const Color(0xFFBDBDBD),
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final Paint linePaint = Paint()
-      ..color = Colors.brown[300]!
+      ..color = lineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
@@ -772,6 +786,8 @@ class KifTreePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant KifTreePainter oldDelegate) {
-    return oldDelegate.currentNode != currentNode || oldDelegate.nodePositions != nodePositions;
+    return oldDelegate.currentNode != currentNode ||
+        oldDelegate.nodePositions != nodePositions ||
+        oldDelegate.lineColor != lineColor;
   }
 }
