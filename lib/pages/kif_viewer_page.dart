@@ -548,7 +548,13 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                         children: [
                           Text(
                             '棋譜ツリー',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.brown[800]),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black,
+                            ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.close),
