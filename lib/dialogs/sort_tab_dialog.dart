@@ -85,6 +85,17 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                             : const Color(0xFFF2F2F2),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          leading: SizedBox(
+                            width: 24,
+                            child: Text(
+                              '${index + 1}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ),
                           title: Text(
                             tab.title,
                             style: const TextStyle(
