@@ -64,6 +64,7 @@ class _GameInfoRow {
 
 class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
   late final List<_GameInfoRow> _rows;
+  final ScrollController _scrollController = ScrollController();
   int _nextRowId = 0;
   List<String> _duplicateKeys = const [];
 
@@ -95,6 +96,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -104,6 +106,14 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
   void _addRow() {
     setState(() {
       _rows.add(_newRow());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -200,6 +210,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
           ),
           Expanded(
             child: ListView.separated(
+              controller: _scrollController,
               padding: EdgeInsets.zero,
               itemCount: _rows.length,
               separatorBuilder: (context, index) => const SizedBox(height: 8),

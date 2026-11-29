@@ -85,6 +85,35 @@ void main() {
     expect(holder.value!.containsKey('後手'), isFalse);
   });
 
+  testWidgets(
+    'キーボード表示中に行を追加すると追加行が見える位置までスクロールする',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 700);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      addTearDown(() {
+        tester.view.reset();
+        tester.view.resetViewInsets();
+      });
+
+      final initialInfo = <String, String>{
+        for (var i = 0; i < 10; i++) '項目$i': '値$i',
+      };
+      await _openDialog(tester, initialInfo);
+
+      await tester.tap(find.byKey(const ValueKey('game-info-add')));
+      await tester.pumpAndSettle();
+
+      final addedRow = find.byKey(const ValueKey('game-info-key-10'));
+      expect(addedRow, findsOneWidget);
+
+      final rowRect = tester.getRect(addedRow);
+      final viewportRect = tester.getRect(find.byType(ListView));
+      expect(rowRect.top, greaterThanOrEqualTo(viewportRect.top - 0.5));
+      expect(rowRect.bottom, lessThanOrEqualTo(viewportRect.bottom + 0.5));
+    },
+  );
+
   testWidgets('既存行の項目名を他の項目名と一致させると保存できず重複が表示される', (tester) async {
     final holder = await _openDialog(tester, <String, String>{
       '先手': '山田太郎',
