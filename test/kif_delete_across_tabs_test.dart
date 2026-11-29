@@ -95,6 +95,8 @@ Future<void> _pumpHomePage(
 Future<void> _enterDeleteMode(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.delete));
   await tester.pumpAndSettle();
+  await tester.tap(find.text('棋譜を削除する'));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _drainSnackbar(WidgetTester tester) async {

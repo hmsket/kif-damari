@@ -1,0 +1,248 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:kifdamari/database/dao/kif_dao.dart';
+import 'package:kifdamari/database/dao/tab_dao.dart';
+import 'package:kifdamari/database/entity/kif_entity.dart';
+import 'package:kifdamari/database/entity/tab_entity.dart';
+import 'package:kifdamari/pages/home_page.dart';
+import 'package:kifdamari/widgets/app_settings.dart';
+
+class _FakeTabDao extends TabDao {
+  _FakeTabDao(this.tabs, this.kifsByTab);
+
+  final List<TabEntity> tabs;
+  final Map<int, List<KifEntity>> kifsByTab;
+  final List<int> deletedTabIds = [];
+
+  @override
+  Future<List<TabEntity>> getAllTabs() async => List.of(tabs);
+
+  @override
+  Future<void> deleteTabs(List<int> ids) async {
+    deletedTabIds.addAll(ids);
+    tabs.removeWhere((tab) => ids.contains(tab.id));
+    for (final id in ids) {
+      kifsByTab.remove(id);
+    }
+  }
+}
+
+class _FakeKifDao extends KifDao {
+  _FakeKifDao(this.kifsByTab);
+
+  final Map<int, List<KifEntity>> kifsByTab;
+  final List<int> deletedIds = [];
+
+  @override
+  Future<List<KifEntity>> getKifsByTab(int tabId) async {
+    return List.of(kifsByTab[tabId] ?? const <KifEntity>[]);
+  }
+
+  @override
+  Future<void> deleteKifs(List<int> ids) async {
+    deletedIds.addAll(ids);
+    for (final kifs in kifsByTab.values) {
+      kifs.removeWhere((item) => ids.contains(item.id));
+    }
+  }
+}
+
+KifEntity _kif({
+  required int id,
+  required int tabId,
+  required int order,
+  required String title,
+}) {
+  return KifEntity(
+    id: id,
+    tabId: tabId,
+    kifId: order + 1,
+    title: title,
+    detail: '',
+    kifOrder: order,
+    kifPath: '',
+    color: 0xFFFFFFFF,
+  );
+}
+
+List<TabEntity> _tabs() => [
+      TabEntity(id: 1, title: 'タブA', tabOrder: 0),
+      TabEntity(id: 2, title: 'タブB', tabOrder: 1),
+    ];
+
+Map<int, List<KifEntity>> _kifs() => {
+      1: [
+        _kif(id: 11, tabId: 1, order: 0, title: '棋譜A'),
+        _kif(id: 12, tabId: 1, order: 1, title: '棋譜B'),
+      ],
+      2: [
+        _kif(id: 21, tabId: 2, order: 0, title: '棋譜C'),
+      ],
+    };
+
+Future<void> _pumpHomePage(
+  WidgetTester tester,
+  _FakeTabDao tabDao,
+  _FakeKifDao kifDao,
+) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(MaterialApp(
+    home: HomePage(
+      tabDao: tabDao,
+      kifDao: kifDao,
+      useGoogleFonts: false,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enterDeleteMode(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.delete));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('棋譜を削除する'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _drainSnackbar(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 4));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late Directory hiveDir;
+
+  setUpAll(() async {
+    hiveDir = Directory.systemTemp.createTempSync('kifdamari_delete_flow_test');
+    Hive.init(hiveDir.path);
+    await Hive.openBox('settings_box');
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    if (hiveDir.existsSync()) {
+      hiveDir.deleteSync(recursive: true);
+    }
+  });
+
+  setUp(() async {
+    await AppSettings().set('homeViewMode', 'list');
+  });
+
+  testWidgets('ゴミ箱ボタンのプルダウンにタブ削除と棋譜削除の2項目が出る', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+
+    expect(find.text('タブを削除する'), findsOneWidget);
+    expect(find.text('棋譜を削除する'), findsOneWidget);
+  });
+
+  testWidgets('棋譜削除モードでタブ左チェックボックスが全選択・全解除・中間状態になる', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    final tabCheckbox = find.byKey(const ValueKey('tab_select_1'));
+    expect(tabCheckbox, findsOneWidget);
+    expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
+
+    await tester.tap(tabCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
+    expect(find.text('2件選択中'), findsOneWidget);
+
+    await tester.tap(find.text('棋譜A'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(tabCheckbox).value, isNull);
+    expect(find.text('1件選択中'), findsOneWidget);
+
+    await tester.tap(tabCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
+    expect(find.text('2件選択中'), findsOneWidget);
+
+    await tester.tap(tabCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
+    expect(find.textContaining('件選択中'), findsNothing);
+  });
+
+  testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    final tabBCheckbox = find.byKey(const ValueKey('tab_select_2'));
+    expect(tester.widget<Checkbox>(tabBCheckbox).value, isFalse);
+
+    await tester.tap(tabBCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(tabBCheckbox).value, isTrue);
+    expect(find.text('1件選択中'), findsOneWidget);
+
+    await tester.tap(find.text('タブB'));
+    await tester.pumpAndSettle();
+    final kifCheckbox = tester.widget<Checkbox>(find.descendant(
+      of: find.byKey(const ValueKey('list_21')),
+      matching: find.byType(Checkbox),
+    ));
+    expect(kifCheckbox.value, isTrue);
+  });
+
+  testWidgets('タブ削除ダイアログで複数タブを確認経由で削除でき中の棋譜も消える', (tester) async {
+    final kifsByTab = _kifs();
+    final tabDao = _FakeTabDao(_tabs(), kifsByTab);
+    final kifDao = _FakeKifDao(kifsByTab);
+    await _pumpHomePage(tester, tabDao, kifDao);
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('タブを削除する'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('削除するタブを選択してください'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_2')));
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(ElevatedButton, '進む'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('選択したタブと、中の棋譜がすべて削除されます'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(ElevatedButton, '削除'));
+    await tester.pumpAndSettle();
+
+    expect(tabDao.deletedTabIds, containsAll(<int>[1, 2]));
+    expect(tabDao.tabs, isEmpty);
+    expect(kifsByTab, isEmpty);
+    expect(find.text('タブを追加する'), findsOneWidget);
+
+    await _drainSnackbar(tester);
+  });
+}

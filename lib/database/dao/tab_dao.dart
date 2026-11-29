@@ -35,6 +35,25 @@ class TabDao {
     );
   }
 
+  /// 複数のタブと、その中の棋譜をまとめて削除する。
+  Future<void> deleteTabs(List<int> ids) async {
+    if (ids.isEmpty) return;
+    final db = await _db;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    await db.transaction((txn) async {
+      await txn.delete(
+        'kif',
+        where: 'tab_id IN ($placeholders)',
+        whereArgs: ids,
+      );
+      await txn.delete(
+        'tab',
+        where: 'id IN ($placeholders)',
+        whereArgs: ids,
+      );
+    });
+  }
+
   Future<void> updateTabOrder(int id, int newOrder) async {
     final db = await _db;
     await db.update(

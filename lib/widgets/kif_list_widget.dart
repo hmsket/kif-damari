@@ -11,7 +11,14 @@ class KifListWidget extends StatefulWidget {
   final int tabId;
   final AppMode mode;
   final VoidCallback onRefresh;
-  final VoidCallback? onSelectionChanged;
+  final ValueChanged<Set<int>>? onSelectionChanged;
+
+  /// 削除モードに入る前に選ばれていた棋譜 ID。
+  ///
+  /// タブをまだ開いていない状態で「タブ内全選択」された場合にも、
+  /// タブを開いたときに選択状態を引き継ぐために使う。
+  final Set<int> initiallySelectedKifIds;
+
   final VoidCallback? onAddKifPressed; // ★ コールバックを追加
 
   /// テストから差し替えられる棋譜 DAO。
@@ -36,6 +43,7 @@ class KifListWidget extends StatefulWidget {
     required this.mode,
     required this.onRefresh,
     this.onSelectionChanged,
+    this.initiallySelectedKifIds = const <int>{},
     this.onAddKifPressed, // ★ コールバックを追加
     this.kifDao,
     this.onSortDragStart,
@@ -111,7 +119,32 @@ class KifListWidgetState extends State<KifListWidget>
     setState(() {
       _selectedKifIds.clear();
     });
-    widget.onSelectionChanged?.call();
+    _notifySelectionChanged();
+  }
+
+  /// この一覧の棋譜がすべて選択されているか。
+  bool get areAllKifsSelected =>
+      _tempKifs != null &&
+      _tempKifs!.isNotEmpty &&
+      _selectedKifIds.length >= _tempKifs!.length;
+
+  /// この一覧の棋譜が1件でも選択されているか。
+  bool get hasSelectedKifs => _selectedKifIds.isNotEmpty;
+
+  /// タブ内の棋譜を全選択する。全選択中なら全解除する。
+  void toggleSelectAll() {
+    final kifs = _tempKifs;
+    if (kifs == null || kifs.isEmpty) return;
+    setState(() {
+      if (areAllKifsSelected) {
+        _selectedKifIds.clear();
+      } else {
+        _selectedKifIds
+          ..clear()
+          ..addAll(kifs.map((kif) => kif.id).whereType<int>());
+      }
+    });
+    _notifySelectionChanged();
   }
 
   bool get isKifEmpty {
@@ -125,8 +158,15 @@ class KifListWidgetState extends State<KifListWidget>
   @override
   void initState() {
     super.initState();
+    if (widget.mode == AppMode.delete) {
+      _selectedKifIds.addAll(widget.initiallySelectedKifIds);
+    }
     _scrollController.addListener(_saveScrollPosition);
     _loadKifu();
+  }
+
+  void _notifySelectionChanged() {
+    widget.onSelectionChanged?.call(Set.unmodifiable(_selectedKifIds));
   }
 
   @override
@@ -441,7 +481,7 @@ class KifListWidgetState extends State<KifListWidget>
     showDeleteSelectedKifsDialog(context, _selectedKifIds.length, () async {
       await _kifDao.deleteKifs(_selectedKifIds.toList());
       _selectedKifIds.clear();
-      widget.onSelectionChanged?.call();
+      _notifySelectionChanged();
       _loadKifu();
       widget.onRefresh();
     });
@@ -661,7 +701,7 @@ class KifListWidgetState extends State<KifListWidget>
                       _selectedKifIds.remove(kif.id!);
                     }
                   });
-                  widget.onSelectionChanged?.call();
+                  _notifySelectionChanged();
                 }
               : null,
         );
@@ -700,7 +740,7 @@ class KifListWidgetState extends State<KifListWidget>
                       _selectedKifIds.remove(kif.id!);
                     }
                   });
-                  widget.onSelectionChanged?.call();
+                  _notifySelectionChanged();
                 }
               : null,
         );

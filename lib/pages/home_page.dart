@@ -23,7 +23,7 @@ import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
 import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
-import 'package:kifdamari/dialogs/delete_tab_dialog.dart';
+import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
@@ -63,6 +63,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _currentTabIndex = 0;
 
   final Map<int, GlobalKey<KifListWidgetState>> _listKeys = {};
+  final Map<int, Set<int>> _selectedKifIdsByTab = {};
+  final Map<int, int> _tabKifCounts = {};
   final GlobalKey _listAreaKey = GlobalKey();
 
   static const double _edgeZoneWidth = 56.0;
@@ -186,6 +188,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _updateMode(AppMode mode) {
     _syncTabIndex();
+    if (_currentMode == AppMode.delete && mode != AppMode.delete) {
+      for (final ids in _selectedKifIdsByTab.values) {
+        ids.clear();
+      }
+    }
     setState(() {
       _currentMode = mode;
     });
@@ -209,18 +216,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   Widget _buildKifList(TabEntity tab, List<TabEntity> tabs) {
+    final tabId = tab.id!;
     final key = _listKeys.putIfAbsent(
-      tab.id!,
+      tabId,
       () => GlobalKey<KifListWidgetState>(),
     );
+    final selectedIds =
+        _selectedKifIdsByTab.putIfAbsent(tabId, () => <int>{});
     return KifListWidget(
       key: key,
-      tabId: tab.id!,
+      tabId: tabId,
       mode: _currentMode,
       onRefresh: _refresh,
       onAddKifPressed: () => _onAddKifPressed(context, tab.id!),
       kifDao: widget.kifDao,
-      onSelectionChanged: () {
+      initiallySelectedKifIds: selectedIds,
+      onSelectionChanged: (ids) {
+        _selectedKifIdsByTab[tabId] = Set.of(ids);
+        final state = _listKeys[tabId]?.currentState;
+        if (state != null) {
+          _tabKifCounts[tabId] = state.kifCount;
+        }
         setState(() {});
       },
       onSortDragStart: _handleSortDragStart,
@@ -235,10 +251,37 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (tabs.isEmpty || _currentMode != AppMode.delete) return 0;
     var total = 0;
     for (final tab in tabs) {
-      final state = _listKeys[tab.id!]?.currentState;
-      total += state?.selectedCount ?? 0;
+      total += _selectedKifIdsByTab[tab.id!]?.length ?? 0;
     }
     return total;
+  }
+
+  /// タブ内の棋譜を全選択／全解除する。
+  ///
+  /// まだ開いていないタブでも操作できるよう、一覧が未生成の場合は
+  /// 棋譜を読み込んで選択状態を親側で保持する。
+  Future<void> _toggleTabSelection(TabEntity tab) async {
+    final tabId = tab.id!;
+    final state = _listKeys[tabId]?.currentState;
+    if (state != null) {
+      state.toggleSelectAll();
+      return;
+    }
+    final kifs = await _kifDao.getKifsByTab(tabId);
+    if (!mounted) return;
+    final ids = kifs.map((kif) => kif.id).whereType<int>().toSet();
+    setState(() {
+      _tabKifCounts[tabId] = ids.length;
+      final selected =
+          _selectedKifIdsByTab.putIfAbsent(tabId, () => <int>{});
+      if (ids.isNotEmpty && selected.containsAll(ids)) {
+        selected.clear();
+      } else {
+        selected
+          ..clear()
+          ..addAll(ids);
+      }
+    });
   }
 
   /// 全タブで選択されている棋譜をまとめて削除する。
@@ -246,8 +289,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final selectedByTab = <int, Set<int>>{};
     final allSelectedIds = <int>[];
     for (final tab in tabs) {
-      final state = _listKeys[tab.id!]?.currentState;
-      final ids = state?.selectedKifIds ?? const <int>{};
+      final ids = _selectedKifIdsByTab[tab.id!] ?? const <int>{};
       if (ids.isEmpty) continue;
       selectedByTab[tab.id!] = Set.of(ids);
       allSelectedIds.addAll(ids);
@@ -259,6 +301,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       for (final tabId in selectedByTab.keys) {
         final state = _listKeys[tabId]?.currentState;
         state?.clearSelection();
+        _selectedKifIdsByTab[tabId]?.clear();
         // 削除したタブが現在表示されていなくても、次に開いたときに
         // 古い一覧が残らないよう再読み込みする。
         state?.refreshFromParent();
@@ -787,12 +830,40 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                   ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete),
-                  tooltip: '削除',
-                  onPressed: tabs.isNotEmpty 
-                      ? () => _updateMode(AppMode.delete) 
-                      : null,
+                MenuAnchor(
+                  style: AppPopupMenuStyle.menuStyle,
+                  builder: (BuildContext context, MenuController controller, Widget? child) {
+                    return IconButton(
+                      icon: const Icon(Icons.delete),
+                      tooltip: '削除',
+                      onPressed: tabs.isNotEmpty
+                          ? () {
+                              if (controller.isOpen) {
+                                controller.close();
+                              } else {
+                                controller.open();
+                              }
+                            }
+                          : null,
+                    );
+                  },
+                  menuChildren: [
+                    MenuItemButton(
+                      style: AppPopupMenuStyle.itemStyle,
+                      onPressed: () => showDeleteTabsDialog(
+                        context,
+                        tabs,
+                        _refresh,
+                        tabDao: widget.tabDao,
+                      ),
+                      child: const Text('タブを削除する'),
+                    ),
+                    MenuItemButton(
+                      style: AppPopupMenuStyle.itemStyle,
+                      onPressed: () => _updateMode(AppMode.delete),
+                      child: const Text('棋譜を削除する'),
+                    ),
+                  ],
                 ),
               ]
             ],
@@ -815,16 +886,43 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
                         tabs: tabs.map((t) {
+                          final tabId = t.id!;
+                          final tabState = _listKeys[tabId]?.currentState;
+                          final selectedIds =
+                              _selectedKifIdsByTab[tabId] ?? const <int>{};
+                          final int tabKifCount = tabState?.kifCount ??
+                              _tabKifCounts[tabId] ??
+                              0;
+                          final bool canSelectTab = tabState == null ||
+                              tabState.kifCount > 0;
+                          final bool? tabSelectionValue =
+                              selectedIds.isEmpty
+                                  ? false
+                                  : tabKifCount > 0 &&
+                                          selectedIds.length >= tabKifCount
+                                      ? true
+                                      : null;
                           return Tab(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (_currentMode == AppMode.delete)
-                                  GestureDetector(
-                                    onTap: () => showDeleteTabDialog(context, t, _refresh),
-                                    child: const Padding(
-                                      padding: EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                      child: Icon(Icons.cancel, size: 20, color: Colors.red),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: Checkbox(
+                                        key: ValueKey('tab_select_$tabId'),
+                                        tristate: true,
+                                        value: tabSelectionValue,
+                                        onChanged: canSelectTab
+                                            ? (_) => _toggleTabSelection(t)
+                                            : null,
+                                        visualDensity: VisualDensity.compact,
+                                        materialTapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
                                     ),
                                   ),
                                 if (_currentMode == AppMode.edit)
