@@ -97,7 +97,7 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
                         ? FontWeight.bold
                         : FontWeight.normal,
                   ),
-                  hintText: '例: 四間飛車',
+                  hintText: 'タブ名を入力',
                   hintStyle: const TextStyle(
                     color: Color(0xFF888888),
                     fontSize: 14,
