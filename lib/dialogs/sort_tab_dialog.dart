@@ -78,17 +78,15 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                     },
                     itemBuilder: (context, index) {
                       final tab = tempTabs[index];
-                      return Container(
+                      return Row(
                         key: ValueKey(tab.id),
-                        color: index.isEven
-                            ? Colors.white
-                            : const Color(0xFFF2F2F2),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                          leading: SizedBox(
-                            width: 24,
+                        children: [
+                          // 行番号は item（カード）の外側の左に表示する。
+                          SizedBox(
+                            width: 28,
                             child: Text(
                               '${index + 1}',
+                              key: ValueKey('sort-tab-number-${tab.id}'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 14,
@@ -96,24 +94,35 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                               ),
                             ),
                           ),
-                          title: Text(
-                            tab.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          trailing: _SortHandleDragStartListener(
-                            index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.drag_handle,
-                                color: Colors.grey,
+                          Expanded(
+                            child: Container(
+                              color: index.isEven
+                                  ? Colors.white
+                                  : const Color(0xFFF2F2F2),
+                              child: ListTile(
+                                contentPadding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                title: Text(
+                                  tab.title,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                trailing: _SortHandleDragStartListener(
+                                  index: index,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8.0),
+                                    child: Icon(
+                                      Icons.drag_handle,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       );
                     },
                     onReorder: (oldIndex, newIndex) {

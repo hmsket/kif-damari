@@ -31,17 +31,14 @@ double _scrollOffset(WidgetTester tester) {
   return scrollable.position.pixels;
 }
 
+Finder _numberFinder(String title) {
+  final id = int.parse(title.replaceFirst('タブ', '')) + 1;
+  return find.byKey(ValueKey('sort-tab-number-$id'));
+}
+
 int _orderNumberFor(WidgetTester tester, String title) {
-  final listTile = find.ancestor(
-    of: find.text(title),
-    matching: find.byType(ListTile),
-  );
-  final texts = tester.widgetList<Text>(
-    find.descendant(of: listTile, matching: find.byType(Text)),
-  );
-  return int.parse(
-    texts.map((text) => text.data!).firstWhere((data) => data != title),
-  );
+  final number = tester.widget<Text>(_numberFinder(title));
+  return int.parse(number.data!);
 }
 
 List<String> _visibleOrder(WidgetTester tester, {int count = 12}) {
@@ -84,6 +81,18 @@ void main() {
       expect(_orderNumberFor(tester, visibleOrder[i]), i + 1);
     }
     expect(_orderNumberFor(tester, 'タブ2'), 3);
+
+    // 行番号は item（カード）の内側ではなく、外側の左に表示されている。
+    final listTile = find.ancestor(
+      of: find.text('タブ2'),
+      matching: find.byType(ListTile),
+    );
+    final number = _numberFinder('タブ2');
+    expect(find.descendant(of: listTile, matching: number), findsNothing);
+    expect(
+      tester.getCenter(number).dx,
+      lessThan(tester.getTopLeft(listTile).dx),
+    );
 
     final handle = find.byIcon(Icons.drag_handle).at(2);
     final start = tester.getCenter(handle);
