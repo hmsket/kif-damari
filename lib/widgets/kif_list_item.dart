@@ -181,9 +181,6 @@ class KifGridItem extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => _handleTap(context),
-        onLongPress: mode == AppMode.normal
-            ? () => showKifDetailSheet(context, kif, onRefresh)
-            : null,
         child: Stack(
           children: [
             Column(
@@ -233,82 +230,4 @@ class KifGridItem extends StatelessWidget {
       ),
     );
   }
-}
-
-/// グリッドカードの長押しで棋譜の詳細を表示するボトムシート
-void showKifDetailSheet(
-  BuildContext context,
-  KifEntity kif,
-  VoidCallback onRefresh,
-) {
-  final detailItems = (kif.detail ?? '')
-      .split('/')
-      .map((e) => e.trim())
-      .where((e) => e.isNotEmpty)
-      .toList();
-
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (sheetContext) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '棋譜の詳細',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              _buildSheetRow('対局者', kif.title),
-              for (final item in detailItems) _buildSheetRow(null, item),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    showEditKifDialog(context, kif, onRefresh);
-                  },
-                  icon: const Icon(Icons.edit, size: 20),
-                  label: const Text('編集'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-Widget _buildSheetRow(String? label, String value) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null)
-          SizedBox(
-            width: 64,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 14, color: Colors.black54),
-            ),
-          ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 15, color: Colors.black87),
-          ),
-        ),
-      ],
-    ),
-  );
 }
