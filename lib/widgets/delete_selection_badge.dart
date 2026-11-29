@@ -29,7 +29,7 @@ class DeleteSelectionBadge extends StatelessWidget {
 
     return Container(
       width: badgeWidth,
-      padding: const EdgeInsets.fromLTRB(0, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
       decoration: BoxDecoration(
         color: Colors.red.shade50,
         borderRadius: BorderRadius.circular(24),
@@ -44,7 +44,7 @@ class DeleteSelectionBadge extends StatelessWidget {
       child: Row(
         children: [
           const Icon(Icons.info_outline, color: Colors.red, size: 20),
-          const SizedBox(width: 8),
+          const SizedBox(width: 0),
           Expanded(
             child: Text(
               '$selectedCount件選択中',
