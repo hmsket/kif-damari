@@ -60,6 +60,12 @@ name: auto-merge
 # ごと) でしか起きず、しかも schedule の発火自体が遅れることがある。
 # 再評価ジョブを flutter-ci 完了 (workflow_run) でも起動するよう変更し、
 # 競合の検知→解消依頼を数分以内に行う。schedule は保険として残す。
+#
+# 【v6.2 変更 2026-11-29】PR #253 で発覚: v6.1 の再評価は「1回の実行で
+# 1件だけ進める」設計だったため、バーストの最後に残った競合 PR が、
+# 次のトリガー (イベント/schedule) が来るまで放置された。再評価を
+# 「進められるものがなくなるまでリストを回し続ける (最大10パス)」
+# ドレイン方式に変更し、1回の起動でキューを空にする。
 #   - これにより「別々に緑だった PR 同士を合わせたら壊れた」を、
 #     合体後の状態で必ず CI を通してから防ぐ。
 #
@@ -202,63 +208,65 @@ jobs:
           <!-- auto-merge-skip -->"
 
   # 定期再評価 (v5/v6): 開いている PR を Issue 番号順になめて、統合を
-  # 1件ずつ進める。イベント駆動ジョブが動かなかった分の救済も兼ねる。
-  # 見送り時はコメントしない（20分おきの連投を避ける）。競合解消の依頼と
-  # エスカレーションだけはコメントする（エージェント/人間への受け渡しのため）。
+  # 進める。v6.2 からは「1回の起動で、進められるものがなくなるまで回す」
+  # ドレイン方式（最大10パス）。見送り時はコメントしない（連投防止）。
+  # 競合解消の依頼とエスカレーションだけはコメントする。
   auto-merge-recheck:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_run'
     concurrency:
       group: auto-merge-recheck
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - name: Integrate open PRs in issue order (one step per run)
+      - name: Integrate open PRs in issue order (drain until no progress)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PAT: ${{ secrets.OPENCODE_PAT }}
         run: |
-          # open PR を「紐づく Issue 番号 (無ければ PR 番号+1000000)」で昇順ソート
-          rows=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 50 --json number,headRefOid,isDraft,body,headRefName --jq -r '
-            .[] | . as $p
-            | ((.body // "") | capture("(?i)(closes|fixes|resolves) #(?<n>[0-9]+)").n // (.headRefName | capture("issue[-_](?<n>[0-9]+)").n // "")) as $issue
-            | "\(if $issue == "" then 1000000 + .number else ($issue | tonumber) end) \(.number) \(.headRefOid) \(.isDraft) \($issue)"' | sort -n)
-          if [ -z "$rows" ]; then
-            echo "No open PRs"
-            exit 0
-          fi
-          echo "$rows" | while read -r sortkey pr sha draft issue; do
-            echo "=== PR #$pr (issue: ${issue:-none}, sha $sha, draft $draft) ==="
-            if [ "$draft" = "true" ]; then
-              echo "skip: draft"; continue
+          for pass in 1 2 3 4 5 6 7 8 9 10; do
+            echo "===== integration pass $pass ====="
+            rows=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 50 --json number,headRefOid,isDraft,body,headRefName --jq -r '
+              .[] | . as $p
+              | ((.body // "") | capture("(?i)(closes|fixes|resolves) #(?<n>[0-9]+)").n // (.headRefName | capture("issue[-_](?<n>[0-9]+)").n // "")) as $issue
+              | "\(if $issue == "" then 1000000 + .number else ($issue | tonumber) end) \(.number) \(.headRefOid) \(.isDraft) \($issue)"' | sort -n)
+            if [ -z "$rows" ]; then
+              echo "No open PRs"
+              break
             fi
-            if [ -z "$issue" ]; then
-              echo "skip: no linked issue"; continue
-            fi
-            labels=$(gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name]')
-            if [ "$(printf '%s' "$labels" | grep -c '"auto-merge-ok"')" = "0" ]; then
-              echo "skip: no auto-merge-ok on issue #$issue"; continue
-            fi
-            names=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
-            if printf '%s\n' "$names" | grep -qE '^\.github/|^scripts/|(^|/)pubspec\.(yaml|lock)$|\.(kts|gradle)$|\.(jks|keystore)$|(^|/)key\.properties$'; then
-              echo "skip: forbidden path touched"; continue
-            fi
-            mergeable=""
-            for i in 1 2 3 4 5 6 7 8 9; do
-              mergeable=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeable --jq '.mergeable')
-              echo "mergeable check $i: $mergeable"
-              if [ "$mergeable" = "MERGEABLE" ] || [ "$mergeable" = "CONFLICTING" ]; then
-                break
+            acted=0
+            while read -r sortkey pr sha draft issue; do
+              echo "=== PR #$pr (issue: ${issue:-none}, sha $sha, draft $draft) ==="
+              if [ "$draft" = "true" ]; then
+                echo "skip: draft"; continue
               fi
-              sleep 20
-            done
-            # --- 競合: エージェントに解消を依頼 (上限2回) ---
-            if [ "$mergeable" = "CONFLICTING" ]; then
-              attempts=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate --jq '[.[] | select(.body | contains("<!-- conflict-fix -->"))] | length')
-              echo "conflict-fix attempts so far: $attempts"
-              if [ "$attempts" -lt 2 ]; then
-                branch=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json headRefName --jq '.headRefName')
-                GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "/opencode この PR は main と競合しています。競合を解消してください。
+              if [ -z "$issue" ]; then
+                echo "skip: no linked issue"; continue
+              fi
+              labels=$(gh issue view "$issue" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name]')
+              if [ "$(printf '%s' "$labels" | grep -c '"auto-merge-ok"')" = "0" ]; then
+                echo "skip: no auto-merge-ok on issue #$issue"; continue
+              fi
+              names=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
+              if printf '%s\n' "$names" | grep -qE '^\.github/|^scripts/|(^|/)pubspec\.(yaml|lock)$|\.(kts|gradle)$|\.(jks|keystore)$|(^|/)key\.properties$'; then
+                echo "skip: forbidden path touched"; continue
+              fi
+              mergeable=""
+              for i in 1 2 3 4; do
+                mergeable=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeable --jq '.mergeable')
+                echo "mergeable check $i: $mergeable"
+                if [ "$mergeable" = "MERGEABLE" ] || [ "$mergeable" = "CONFLICTING" ]; then
+                  break
+                fi
+                sleep 15
+              done
+              # --- 競合: エージェントに解消を依頼 (上限2回) ---
+              if [ "$mergeable" = "CONFLICTING" ]; then
+                attempts=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate --jq '[.[] | select(.body | contains("<!-- conflict-fix -->"))] | length')
+                echo "conflict-fix attempts so far: $attempts"
+                if [ "$attempts" -lt 2 ]; then
+                  branch=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json headRefName --jq '.headRefName')
+                  GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "/opencode この PR は main と競合しています。競合を解消してください。
 
           手順:
           1. 自分のブランチ \`$branch\` に最新の main を取り込む (merge)
@@ -268,47 +276,58 @@ jobs:
           5. push したら CI 結果をポーリングせず終了してよい
 
           <!-- conflict-fix -->"
-                echo "posted conflict-fix request on PR #$pr (attempt $((attempts+1))/2); stopping this run"
-                exit 0
-              fi
-              escalated=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate --jq '[.[] | select(.body | contains("<!-- conflict-fix-escalated -->"))] | length')
-              if [ "$escalated" = "0" ]; then
-                GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "🤖 競合解消を2回試みましたが解消できませんでした。人間の確認をお願いします。
+                  echo "posted conflict-fix request on PR #$pr (attempt $((attempts+1))/2)"
+                  acted=1
+                  continue
+                fi
+                escalated=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate --jq '[.[] | select(.body | contains("<!-- conflict-fix-escalated -->"))] | length')
+                if [ "$escalated" = "0" ]; then
+                  GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "🤖 競合解消を2回試みましたが解消できませんでした。人間の確認をお願いします。
 
           <!-- conflict-fix-escalated -->"
+                  acted=1
+                fi
+                echo "skip: conflict unresolved after 2 attempts (escalated)"
+                continue
               fi
-              echo "skip: conflict unresolved after 2 attempts (escalated); moving to next PR"
-              continue
-            fi
-            if [ "$mergeable" != "MERGEABLE" ]; then
-              echo "skip: mergeable not determined ($mergeable)"; continue
-            fi
-            # --- main から遅れている: ブランチを更新して CI を再実行させる ---
-            state_status=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeStateStatus --jq '.mergeStateStatus')
-            if [ "$state_status" = "BEHIND" ]; then
-              echo "PR is behind main: updating branch"
-              if GH_TOKEN="$PAT" gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/update-branch" -f expected_head_sha="$sha" >/dev/null; then
-                echo "branch updated; CI will re-run. stopping this run"
-              else
-                echo "update-branch failed (will likely surface as CONFLICTING next run)"
+              if [ "$mergeable" != "MERGEABLE" ]; then
+                echo "skip: mergeable not determined ($mergeable)"; continue
               fi
-              exit 0
-            fi
-            # --- CI が最新コミットで成功しているか ---
-            ci=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/flutter-ci.yml/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[] | select(.status=="completed")] | first | .conclusion // "none"')
-            echo "flutter-ci conclusion for head $sha: $ci"
-            if [ "$ci" != "success" ]; then
-              echo "skip: flutter-ci not successful"; continue
-            fi
-            state=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json state --jq -r '.state')
-            if [ "$state" != "OPEN" ]; then
-              echo "skip: PR no longer open ($state)"; continue
-            fi
-            echo "Merging PR #$pr (issue #$issue)"
-            GH_TOKEN="$PAT" gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --merge || { echo "merge failed for PR #$pr"; continue; }
-            GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "🤖 自動マージしました（定期再評価・番号順統合によるものです。Issue #$issue の auto-merge-ok ラベル + 最新 main への追随 + CI成功 + 差分チェック通過）。問題があれば revert してください。
+              # --- main から遅れている: ブランチを更新して CI を再実行させる ---
+              state_status=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeStateStatus --jq '.mergeStateStatus')
+              if [ "$state_status" = "BEHIND" ]; then
+                echo "PR is behind main: updating branch"
+                if GH_TOKEN="$PAT" gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/update-branch" -f expected_head_sha="$sha" >/dev/null; then
+                  echo "branch updated; CI will re-run"
+                  acted=1
+                else
+                  echo "update-branch failed (will likely surface as CONFLICTING on a later pass)"
+                fi
+                continue
+              fi
+              # --- CI が最新コミットで成功しているか ---
+              ci=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/flutter-ci.yml/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[] | select(.status=="completed")] | first | .conclusion // "none"')
+              echo "flutter-ci conclusion for head $sha: $ci"
+              if [ "$ci" != "success" ]; then
+                echo "skip: flutter-ci not successful"; continue
+              fi
+              state=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json state --jq -r '.state')
+              if [ "$state" != "OPEN" ]; then
+                echo "skip: PR no longer open ($state)"; continue
+              fi
+              echo "Merging PR #$pr (issue #$issue)"
+              if GH_TOKEN="$PAT" gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --merge; then
+                GH_TOKEN="$PAT" gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "🤖 自動マージしました（定期再評価・番号順統合によるものです。Issue #$issue の auto-merge-ok ラベル + 最新 main への追随 + CI成功 + 差分チェック通過）。問題があれば revert してください。
 
           <!-- auto-merge -->"
-            echo "merged PR #$pr; stopping this run (one merge per run)"
-            exit 0
+                echo "merged PR #$pr; restarting pass with fresh state"
+                acted=1
+                break
+              fi
+              echo "merge failed for PR #$pr"
+            done <<< "$rows"
+            if [ "$acted" = "0" ]; then
+              echo "no actionable PRs left; drain complete"
+              break
+            fi
           done
