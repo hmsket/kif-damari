@@ -11,6 +11,7 @@ import 'package:kifdamari/database/dao/position_dao.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/dialogs/comment_edit_dialog.dart';
 import 'package:kifdamari/dialogs/discard_changes_dialog.dart';
+import 'package:kifdamari/dialogs/edit_game_info_dialog.dart';
 import 'package:kifdamari/logic/diagram_generator.dart';
 import 'package:kifdamari/logic/handicap_thumbnail_helper.dart';
 import 'package:kifdamari/logic/integrated_tree_service.dart';
@@ -1046,6 +1047,12 @@ class _KifEditorPageState extends State<KifEditorPage> {
                   ),
                   MenuItemButton(
                     style: AppPopupMenuStyle.itemStyle,
+                    leadingIcon: const Icon(Icons.info_outline, size: 20),
+                    child: const Text('対局情報を編集する'),
+                    onPressed: _editGameInfo,
+                  ),
+                  MenuItemButton(
+                    style: AppPopupMenuStyle.itemStyle,
                     leadingIcon: const Icon(Icons.swap_horiz, size: 20),
                     onPressed: kifTree!.canChangeHandicap ? _selectHandicap : null,
                     child: kifTree!.canChangeHandicap
@@ -1757,6 +1764,19 @@ class _KifEditorPageState extends State<KifEditorPage> {
         _checkSaveStatus();
       });
     }
+  }
+
+  Future<void> _editGameInfo() async {
+    if (kifTree == null) return;
+    final edited = await showEditGameInfoDialog(context, kifTree!.info);
+    if (edited == null || !mounted) return;
+
+    setState(() {
+      kifTree!.info
+        ..clear()
+        ..addAll(edited);
+      _checkSaveStatus();
+    });
   }
 
   Future<void> _selectHandicap() async {
