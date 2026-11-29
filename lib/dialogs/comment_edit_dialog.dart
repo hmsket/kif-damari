@@ -104,101 +104,105 @@ class _CommentEditSheetState extends State<_CommentEditSheet> {
     });
   }
 
-  void _close([List<String>? result]) {
+  List<String> _currentResult() {
+    final text = _controller.text;
+    return text.isEmpty ? <String>[] : text.split('\n');
+  }
+
+  void _close() {
     if (_isClosing) return;
     _isClosing = true;
-    Navigator.pop(context, result);
+    Navigator.pop(context, _currentResult());
   }
 
   void _dismiss() {
     if (_isClosing) return;
     _isClosing = true;
+    final result = _currentResult();
     final double target = MediaQuery.of(context).size.height;
     setState(() {
       _dragOffset = target;
       _isDragging = false;
     });
     Future.delayed(_settleDuration, () {
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, result);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: () => _close(),
-          child: Container(color: Colors.black54),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-            child: AnimatedContainer(
-              duration: _isDragging ? Duration.zero : _settleDuration,
-              curve: Curves.easeOut,
-              transform: Matrix4.translationValues(0, _dragOffset, 0),
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: _onPointerDown,
-                onPointerMove: _onPointerMove,
-                onPointerUp: _onPointerUp,
-                onPointerCancel: _onPointerCancel,
-                child: Material(
-                  color: Colors.white,
-                  elevation: 24,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  child: SafeArea(
-                    child: Container(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('コメント編集', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black)),
-                              IconButton(
-                                icon: const Icon(Icons.close, size: 20),
-                                onPressed: () => _close(),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            key: _textFieldKey,
-                            controller: _controller,
-                            focusNode: _focusNode,
-                            maxLines: 5,
-                            style: const TextStyle(fontSize: 14),
-                            decoration: InputDecoration(
-                              hintText: 'この局面のコメントを入力...',
-                              filled: true,
-                              fillColor: const Color(0XFFF5F5F7),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide.none,
+    return PopScope<List<String>>(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, List<String>? result) {
+        if (didPop) return;
+        _close();
+      },
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: _close,
+            child: Container(color: Colors.black54),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: AnimatedContainer(
+                duration: _isDragging ? Duration.zero : _settleDuration,
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(0, _dragOffset, 0),
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: _onPointerDown,
+                  onPointerMove: _onPointerMove,
+                  onPointerUp: _onPointerUp,
+                  onPointerCancel: _onPointerCancel,
+                  child: Material(
+                    color: Colors.white,
+                    elevation: 24,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    child: SafeArea(
+                      child: Container(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'コメント編集',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: _textFieldKey,
+                              controller: _controller,
+                              focusNode: _focusNode,
+                              maxLines: 5,
+                              style: const TextStyle(fontSize: 14),
+                              decoration: InputDecoration(
+                                hintText: 'この局面のコメントを入力...',
+                                filled: true,
+                                fillColor: const Color(0XFFF5F5F7),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF222222),
-                                foregroundColor: Colors.white,
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF222222),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: _close,
+                                child: const Text('閉じる', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                               ),
-                              onPressed: () {
-                                final text = _controller.text;
-                                _close(text.isEmpty ? <String>[] : text.split('\n'));
-                              },
-                              child: const Text('決定', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -206,8 +210,8 @@ class _CommentEditSheetState extends State<_CommentEditSheet> {
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
