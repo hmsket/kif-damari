@@ -183,7 +183,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+            child: TextButton.icon(
               key: const ValueKey('game-info-add'),
               onPressed: _addRow,
               icon: const Icon(Icons.add, size: 18),
@@ -194,9 +194,8 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.black87,
-                side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF666666),
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
