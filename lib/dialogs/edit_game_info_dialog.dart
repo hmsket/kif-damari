@@ -13,11 +13,13 @@ Future<Map<String, String>?> showEditGameInfoDialog(
     barrierDismissible: false,
     builder: (context) {
       return Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(28.0),
         ),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         child: SizedBox(
           width: double.maxFinite,
           height: MediaQuery.sizeOf(context).height * 0.85,
@@ -124,126 +126,174 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
-          child: Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            '対局情報を編集する',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(0, 0, 44, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    '項目名',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF888888),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '値',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF888888),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.zero,
+              itemCount: _rows.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final row = _rows[index];
+                return _buildRow(row);
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('game-info-add'),
+              onPressed: _addRow,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                '行を追加',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.black87,
+                side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              const Expanded(
-                child: Text(
-                  '対局情報を編集する',
+              OutlinedButton(
+                key: const ValueKey('game-info-cancel'),
+                onPressed: () => Navigator.of(context).pop(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.black87,
+                  side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                ),
+                child: const Text(
+                  'キャンセル',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
-                tooltip: '閉じる',
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 12, 56, 4),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Text(
-                  '項目名',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  '値',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-            itemCount: _rows.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final row = _rows[index];
-              return _buildRow(row);
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('game-info-add'),
-              onPressed: _addRow,
-              icon: const Icon(Icons.add, size: 20),
-              label: const Text('行を追加'),
-            ),
-          ),
-        ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                key: const ValueKey('game-info-cancel'),
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('キャンセル'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
+              const SizedBox(width: 12),
+              ElevatedButton(
                 key: const ValueKey('game-info-save'),
                 onPressed: () => Navigator.of(context).pop(_collectInfo()),
-                child: const Text('保存'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF222222),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                ),
+                child: const Text(
+                  '保存',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildRow(_GameInfoRow row) {
+    final decoration = InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor:
+          row.isHandicap ? const Color(0xFFF0F0F0) : const Color(0xFFFAFAFA),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
+      ),
+    );
+
+    final textStyle = TextStyle(
+      fontSize: 14,
+      color: row.isHandicap ? const Color(0xFF888888) : Colors.black87,
+    );
+
     final keyField = TextField(
       key: ValueKey('game-info-key-${row.id}'),
       controller: row.keyController,
       readOnly: row.isHandicap,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: row.isHandicap,
-        fillColor: row.isHandicap ? Colors.grey.shade100 : null,
-        border: const OutlineInputBorder(),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      ),
+      style: textStyle,
+      decoration: decoration,
     );
 
     final valueField = TextField(
       key: ValueKey('game-info-value-${row.id}'),
       controller: row.valueController,
       readOnly: row.isHandicap,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: row.isHandicap,
-        fillColor: row.isHandicap ? Colors.grey.shade100 : null,
-        border: const OutlineInputBorder(),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      ),
+      style: textStyle,
+      decoration: decoration,
     );
 
     return Row(
@@ -254,11 +304,16 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
         SizedBox(
           width: 44,
           child: row.isHandicap
-              ? const Icon(Icons.lock_outline, size: 20, color: Colors.grey)
+              ? const Icon(
+                  Icons.lock_outline,
+                  size: 20,
+                  color: Color(0xFF888888),
+                )
               : IconButton(
                   key: ValueKey('game-info-delete-${row.id}'),
                   onPressed: () => _removeRow(row),
                   icon: const Icon(Icons.delete_outline, size: 20),
+                  color: const Color(0xFF888888),
                   tooltip: '行を削除',
                 ),
         ),
