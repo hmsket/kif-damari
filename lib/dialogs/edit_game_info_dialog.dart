@@ -65,6 +65,7 @@ class _GameInfoRow {
 class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
   late final List<_GameInfoRow> _rows;
   int _nextRowId = 0;
+  List<String> _duplicateKeys = const [];
 
   @override
   void initState() {
@@ -122,6 +123,34 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
       result[key] = row.valueController.text.trim();
     }
     return result;
+  }
+
+  List<String> _findDuplicateKeys() {
+    final counts = <String, int>{};
+    final order = <String>[];
+    for (final row in _rows) {
+      final key = row.keyController.text.trim();
+      if (key.isEmpty) continue;
+      if (!counts.containsKey(key)) {
+        order.add(key);
+      }
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return [
+      for (final key in order)
+        if (counts[key]! > 1) key,
+    ];
+  }
+
+  void _save() {
+    final duplicates = _findDuplicateKeys();
+    if (duplicates.isNotEmpty) {
+      setState(() {
+        _duplicateKeys = duplicates;
+      });
+      return;
+    }
+    Navigator.of(context).pop(_collectInfo());
   }
 
   @override
@@ -204,6 +233,17 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
               ),
             ),
           ),
+          if (_duplicateKeys.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              key: const ValueKey('game-info-error'),
+              '項目名が重複しています: ${_duplicateKeys.join('、')}',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFFD32F2F),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -231,7 +271,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
               const SizedBox(width: 12),
               ElevatedButton(
                 key: const ValueKey('game-info-save'),
-                onPressed: () => Navigator.of(context).pop(_collectInfo()),
+                onPressed: _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF222222),
                   foregroundColor: Colors.white,
