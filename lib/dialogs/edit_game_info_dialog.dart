@@ -66,6 +66,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
   late final List<_GameInfoRow> _rows;
   final ScrollController _scrollController = ScrollController();
   int _nextRowId = 0;
+  List<String> _duplicateKeys = const [];
 
   @override
   void initState() {
@@ -134,6 +135,34 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
     return result;
   }
 
+  List<String> _findDuplicateKeys() {
+    final counts = <String, int>{};
+    final order = <String>[];
+    for (final row in _rows) {
+      final key = row.keyController.text.trim();
+      if (key.isEmpty) continue;
+      if (!counts.containsKey(key)) {
+        order.add(key);
+      }
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return [
+      for (final key in order)
+        if (counts[key]! > 1) key,
+    ];
+  }
+
+  void _save() {
+    final duplicates = _findDuplicateKeys();
+    if (duplicates.isNotEmpty) {
+      setState(() {
+        _duplicateKeys = duplicates;
+      });
+      return;
+    }
+    Navigator.of(context).pop(_collectInfo());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -194,7 +223,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+            child: TextButton.icon(
               key: const ValueKey('game-info-add'),
               onPressed: _addRow,
               icon: const Icon(Icons.add, size: 18),
@@ -205,9 +234,8 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.black87,
-                side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF666666),
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -216,6 +244,17 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
               ),
             ),
           ),
+          if (_duplicateKeys.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              key: const ValueKey('game-info-error'),
+              '項目名が重複しています: ${_duplicateKeys.join('、')}',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFFD32F2F),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -243,7 +282,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
               const SizedBox(width: 12),
               ElevatedButton(
                 key: const ValueKey('game-info-save'),
-                onPressed: () => Navigator.of(context).pop(_collectInfo()),
+                onPressed: _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF222222),
                   foregroundColor: Colors.white,
@@ -326,6 +365,15 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   icon: const Icon(Icons.delete_outline, size: 20),
                   color: const Color(0xFF888888),
                   tooltip: '行を削除',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 48,
+                  ),
+                  style: IconButton.styleFrom(
+                    alignment: Alignment.centerRight,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
         ),
       ],

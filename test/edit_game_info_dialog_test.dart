@@ -114,6 +114,93 @@ void main() {
     },
   );
 
+  testWidgets('既存行の項目名を他の項目名と一致させると保存できず重複が表示される', (tester) async {
+    final holder = await _openDialog(tester, <String, String>{
+      '先手': '山田太郎',
+      '後手': '佐藤花子',
+    });
+
+    await tester.enterText(
+      find.byKey(const ValueKey('game-info-key-0')),
+      '後手',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('game-info-save')));
+    await tester.pumpAndSettle();
+
+    expect(holder.value, isNull);
+    final error = tester.widget<Text>(
+      find.byKey(const ValueKey('game-info-error')),
+    );
+    expect(error.data, contains('後手'));
+    expect(error.data, isNot(contains('先手')));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('game-info-key-0')),
+      '先手',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('game-info-save')));
+    await tester.pumpAndSettle();
+
+    expect(holder.value, isNotNull);
+    expect(holder.value!.keys.toList(), ['先手', '後手']);
+  });
+
+  testWidgets('追加した行の項目名が既存と重複すると保存できず重複が表示される', (tester) async {
+    final holder = await _openDialog(tester, <String, String>{
+      '先手': '山田太郎',
+    });
+
+    await tester.tap(find.byKey(const ValueKey('game-info-add')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('game-info-key-1')),
+      '先手',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('game-info-value-1')),
+      '別の値',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('game-info-save')));
+    await tester.pumpAndSettle();
+
+    expect(holder.value, isNull);
+    final error = tester.widget<Text>(
+      find.byKey(const ValueKey('game-info-error')),
+    );
+    expect(error.data, contains('先手'));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('game-info-key-1')),
+      '新規項目',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('game-info-save')));
+    await tester.pumpAndSettle();
+
+    expect(holder.value, isNotNull);
+    expect(holder.value!.keys.toList(), ['先手', '新規項目']);
+  });
+
+  testWidgets('空の項目名同士は重複とみなされない', (tester) async {
+    final holder = await _openDialog(tester, <String, String>{
+      '先手': '山田太郎',
+    });
+
+    await tester.tap(find.byKey(const ValueKey('game-info-add')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('game-info-add')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('game-info-save')));
+    await tester.pumpAndSettle();
+
+    expect(holder.value, isNotNull);
+    expect(holder.value!.keys.toList(), ['先手']);
+  });
+
   testWidgets('手合割の行は表示のみで編集も削除もできない', (tester) async {
     final holder = await _openDialog(tester, <String, String>{
       '手合割': '二枚落ち',
