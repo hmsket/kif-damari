@@ -138,7 +138,7 @@ class _KifFormContentState extends State<KifFormContent> {
                         controller: _detailController,
                         style: const TextStyle(fontSize: 14, color: Colors.black87),
                         minLines: 3,
-                        maxLines: null,
+                        maxLines: 4,
                         textAlignVertical: TextAlignVertical.top,
                         decoration: InputDecoration(
                           labelText: '詳細',
