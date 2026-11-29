@@ -29,7 +29,7 @@ class DeleteSelectionBadge extends StatelessWidget {
 
     return Container(
       width: badgeWidth,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(0, 10, 8, 10),
       decoration: BoxDecoration(
         color: Colors.red.shade50,
         borderRadius: BorderRadius.circular(24),
