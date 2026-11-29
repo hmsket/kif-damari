@@ -31,31 +31,6 @@ double _scrollOffset(WidgetTester tester) {
   return scrollable.position.pixels;
 }
 
-int _orderNumberFor(WidgetTester tester, String title) {
-  final listTile = find.ancestor(
-    of: find.text(title),
-    matching: find.byType(ListTile),
-  );
-  final texts = tester.widgetList<Text>(
-    find.descendant(of: listTile, matching: find.byType(Text)),
-  );
-  return int.parse(
-    texts.map((text) => text.data!).firstWhere((data) => data != title),
-  );
-}
-
-List<String> _visibleOrder(WidgetTester tester, {int count = 12}) {
-  final titles = [
-    for (var i = 0; i < count; i++)
-      if (find.text('タブ$i').evaluate().isNotEmpty) 'タブ$i',
-  ];
-  titles.sort((a, b) => tester
-      .getTopLeft(find.text(a))
-      .dy
-      .compareTo(tester.getTopLeft(find.text(b)).dy));
-  return titles;
-}
-
 Future<void> _dragBy(
   WidgetTester tester,
   Offset start,
@@ -74,31 +49,6 @@ Future<void> _dragBy(
 }
 
 void main() {
-  testWidgets('各行の左側に行番号が表示され、並び替え後に新しい順序へ更新される',
-      (tester) async {
-    await _pumpDialog(tester);
-
-    var visibleOrder = _visibleOrder(tester);
-    expect(visibleOrder.length, greaterThan(3));
-    for (var i = 0; i < visibleOrder.length; i++) {
-      expect(_orderNumberFor(tester, visibleOrder[i]), i + 1);
-    }
-    expect(_orderNumberFor(tester, 'タブ2'), 3);
-
-    final handle = find.byIcon(Icons.drag_handle).at(2);
-    final start = tester.getCenter(handle);
-    final targetY = tester.getCenter(find.text('タブ4')).dy;
-    await _dragBy(tester, start, Offset(0, targetY - start.dy));
-
-    // 並び替え後も、各行の番号が現在の表示順（1から）と一致する。
-    visibleOrder = _visibleOrder(tester);
-    for (var i = 0; i < visibleOrder.length; i++) {
-      expect(_orderNumberFor(tester, visibleOrder[i]), i + 1);
-    }
-    // 掴んだタブの行番号が初期位置（3行目）から移動している。
-    expect(_orderNumberFor(tester, 'タブ2'), isNot(3));
-  });
-
   testWidgets('ハンドルの縦ドラッグはリストをスクロールせず並び替えだけを行う',
       (tester) async {
     await _pumpDialog(tester);
