@@ -14,6 +14,10 @@ Future<void> _pumpViewer(
   WidgetTester tester,
   GlobalKey<NavigatorState> navigatorKey,
 ) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: navigatorKey,
@@ -53,7 +57,7 @@ void main() {
     await _pumpViewer(tester, navigatorKey);
     expect(find.byType(KifViewerPage), findsOneWidget);
 
-    await tester.tap(find.text('0手目'));
+    await tester.tap(find.text('0手目').first);
     await tester.pumpAndSettle();
     expect(_openSidebar, findsOneWidget);
 
