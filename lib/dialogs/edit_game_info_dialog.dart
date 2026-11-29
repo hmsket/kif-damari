@@ -127,7 +127,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+      padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -140,7 +140,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           const Padding(
             padding: EdgeInsets.fromLTRB(0, 0, 44, 8),
             child: Row(
@@ -190,7 +190,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
               label: const Text(
                 '行を追加',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -200,12 +200,12 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
-                  vertical: 12,
+                  vertical: 10,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -218,13 +218,13 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
-                    vertical: 12,
+                    vertical: 10,
                   ),
                 ),
                 child: const Text(
                   'キャンセル',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -240,13 +240,13 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
-                    vertical: 12,
+                    vertical: 10,
                   ),
                 ),
                 child: const Text(
                   '保存',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -264,7 +264,7 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
       filled: true,
       fillColor:
           row.isHandicap ? const Color(0xFFF0F0F0) : const Color(0xFFFAFAFA),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
         borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
