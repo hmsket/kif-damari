@@ -354,6 +354,15 @@ class _EditGameInfoDialogContentState extends State<EditGameInfoDialogContent> {
                   icon: const Icon(Icons.delete_outline, size: 20),
                   color: const Color(0xFF888888),
                   tooltip: '行を削除',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 48,
+                  ),
+                  style: IconButton.styleFrom(
+                    alignment: Alignment.centerRight,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
         ),
       ],
