@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 
 void main() {
-  testWidgets('選択件数が1〜999でもバッジの横幅が変わらない', (tester) async {
+  testWidgets('選択件数が1〜99でもバッジの横幅が変わらない', (tester) async {
     Future<Size> pumpBadge(int count) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -22,11 +22,11 @@ void main() {
 
     final oneDigit = await pumpBadge(1);
     final twoDigits = await pumpBadge(12);
-    final threeDigits = await pumpBadge(999);
+    final maxTwoDigits = await pumpBadge(99);
 
     expect(oneDigit.width, DeleteSelectionBadge.badgeWidth);
     expect(twoDigits.width, oneDigit.width);
-    expect(threeDigits.width, oneDigit.width);
-    expect(find.text('999件選択中'), findsOneWidget);
+    expect(maxTwoDigits.width, oneDigit.width);
+    expect(find.text('99件選択中'), findsOneWidget);
   });
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class DeleteSelectionBadge extends StatelessWidget {
-  static const double badgeWidth = 168;
+  static const double badgeWidth = 140;
 
   final int selectedCount;
   final bool useGoogleFonts;
@@ -29,7 +29,7 @@ class DeleteSelectionBadge extends StatelessWidget {
 
     return Container(
       width: badgeWidth,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.red.shade50,
         borderRadius: BorderRadius.circular(24),
