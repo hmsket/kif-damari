@@ -184,13 +184,13 @@ class KifGridItem extends StatelessWidget {
         child: Stack(
           children: [
             Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: Alignment.center,
                       child: KifItemWidget.buildKifuImage(kif.imgPath),
                     ),
                   ),
@@ -201,6 +201,7 @@ class KifGridItem extends StatelessWidget {
                     kif.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
