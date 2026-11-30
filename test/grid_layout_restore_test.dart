@@ -112,8 +112,14 @@ void main() {
     );
     expect(titlePadding.padding, const EdgeInsets.fromLTRB(8, 0, 8, 8));
 
-    final thumbnailLeft = tester.getTopLeft(thumbnail).dx;
-    final titleLeft = tester.getTopLeft(title).dx;
-    expect(thumbnailLeft, moreOrLessEquals(titleLeft, epsilon: 0.01));
+    final cardCenter = tester.getCenter(card).dx;
+    expect(
+      tester.getCenter(thumbnail).dx,
+      moreOrLessEquals(cardCenter, epsilon: 0.01),
+    );
+    expect(
+      tester.getCenter(title).dx,
+      moreOrLessEquals(cardCenter, epsilon: 0.01),
+    );
   });
 }
