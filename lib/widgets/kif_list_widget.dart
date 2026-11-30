@@ -86,14 +86,19 @@ class KifListWidgetState extends State<KifListWidget>
   double get _sortListGapExtent =>
       _sortListItemExtent > 0 ? _sortListItemExtent : 80.0;
 
-  static const double _sortGridHorizontalPadding = 24.0;
-  static const SliverGridDelegateWithMaxCrossAxisExtent _sortGridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 200,
-    mainAxisSpacing: 10,
-    crossAxisSpacing: 10,
-    childAspectRatio: 0.95,
+  // グリッド表示の余白。画面端・カード間・カード内を詰めて、サムネイルが
+  // 列幅いっぱいに近く見えるようにする。
+  static const double _gridHorizontalPadding = 2.0;
+  static const double _gridVerticalPadding = 2.0;
+  static const double _gridSpacing = 2.0;
+  static const double _gridChildAspectRatio = 0.85;
+  static const EdgeInsets _gridPadding = EdgeInsets.symmetric(
+    horizontal: _gridHorizontalPadding,
+    vertical: _gridVerticalPadding,
   );
+
+  /// 横画面でセルが大きくなりすぎないよう、この幅を目安に列数を決める。
+  static const double _gridTargetCellExtent = 220.0;
 
   final GlobalKey _sortGridKey = GlobalKey();
   final ScrollController _scrollController = ScrollController();
@@ -422,31 +427,46 @@ class KifListWidgetState extends State<KifListWidget>
   Key _shiftKey(int kifId) => ValueKey(
       _isGridView ? 'sort_grid_shift_$kifId' : 'sort_shift_$kifId');
 
-  double get _sortGridContentWidth {
+  double get _sortGridWidth {
     final renderObject = _sortGridKey.currentContext?.findRenderObject();
     if (renderObject is RenderBox && renderObject.hasSize) {
-      return renderObject.size.width - _sortGridHorizontalPadding;
+      return renderObject.size.width;
     }
-    return MediaQuery.sizeOf(context).width - _sortGridHorizontalPadding;
+    return MediaQuery.sizeOf(context).width;
+  }
+
+  /// 画面幅を割り切るグリッドの列数。
+  ///
+  /// 縦画面は常に2分割。横画面はセルが大きくなりすぎない範囲で、画面幅から
+  /// 列数を逆算する（割り切れない端数はセルサイズ側で吸収する）。
+  int _gridColumnCount(double width) {
+    final size = MediaQuery.sizeOf(context);
+    if (size.height >= size.width) return 2;
+    final count = (width / _gridTargetCellExtent).round();
+    return count < 2 ? 2 : count;
+  }
+
+  SliverGridDelegate _gridDelegateForWidth(double width) {
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: _gridColumnCount(width),
+      mainAxisSpacing: _gridSpacing,
+      crossAxisSpacing: _gridSpacing,
+      childAspectRatio: _gridChildAspectRatio,
+    );
   }
 
   Offset _gridShiftExtent(int index) {
-    final width = _sortGridContentWidth;
+    final width = _sortGridWidth;
     if (width <= 0) return Offset.zero;
 
-    final delegate = _sortGridDelegate;
-    int crossAxisCount =
-        (width / (delegate.maxCrossAxisExtent + delegate.crossAxisSpacing))
-            .ceil();
-    if (crossAxisCount < 1) crossAxisCount = 1;
-
+    final crossAxisCount = _gridColumnCount(width);
+    final contentWidth = width - _gridHorizontalPadding * 2;
     final usableCrossAxisExtent =
-        width - delegate.crossAxisSpacing * (crossAxisCount - 1);
+        contentWidth - _gridSpacing * (crossAxisCount - 1);
     final cellWidth = usableCrossAxisExtent / crossAxisCount;
-    final cellHeight =
-        delegate.mainAxisExtent ?? cellWidth / delegate.childAspectRatio;
-    final crossAxisStride = cellWidth + delegate.crossAxisSpacing;
-    final mainAxisStride = cellHeight + delegate.mainAxisSpacing;
+    final cellHeight = cellWidth / _gridChildAspectRatio;
+    final crossAxisStride = cellWidth + _gridSpacing;
+    final mainAxisStride = cellHeight + _gridSpacing;
 
     if (index % crossAxisCount < crossAxisCount - 1) {
       return Offset(crossAxisStride, 0);
@@ -711,38 +731,37 @@ class KifListWidgetState extends State<KifListWidget>
 
   /// グリッド表示（通常・編集・削除モード）: 列数は画面幅で自動
   Widget _buildGrid(List<KifEntity> kifs) {
-    return GridView.builder(
-      controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.95,
-      ),
-      itemCount: kifs.length,
-      itemBuilder: (context, index) {
-        final kif = kifs[index];
-        final isSelected = _selectedKifIds.contains(kif.id);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GridView.builder(
+          controller: _scrollController,
+          padding: _gridPadding,
+          gridDelegate: _gridDelegateForWidth(constraints.maxWidth),
+          itemCount: kifs.length,
+          itemBuilder: (context, index) {
+            final kif = kifs[index];
+            final isSelected = _selectedKifIds.contains(kif.id);
 
-        return KifGridItem(
-          key: ValueKey('grid_${kif.id}'),
-          kif: kif,
-          mode: widget.mode,
-          onRefresh: _loadKifu,
-          isSelected: isSelected,
-          onChanged: widget.mode == AppMode.delete
-              ? (selected) {
-                  setState(() {
-                    if (selected == true) {
-                      _selectedKifIds.add(kif.id!);
-                    } else {
-                      _selectedKifIds.remove(kif.id!);
+            return KifGridItem(
+              key: ValueKey('grid_${kif.id}'),
+              kif: kif,
+              mode: widget.mode,
+              onRefresh: _loadKifu,
+              isSelected: isSelected,
+              onChanged: widget.mode == AppMode.delete
+                  ? (selected) {
+                      setState(() {
+                        if (selected == true) {
+                          _selectedKifIds.add(kif.id!);
+                        } else {
+                          _selectedKifIds.remove(kif.id!);
+                        }
+                      });
+                      _notifySelectionChanged();
                     }
-                  });
-                  _notifySelectionChanged();
-                }
-              : null,
+                  : null,
+            );
+          },
         );
       },
     );
@@ -757,63 +776,67 @@ class KifListWidgetState extends State<KifListWidget>
     // 置き続ける。ドロップ直後に元タブが空になると、ドラッグの終了処理が
     // 走る前にウィジェットが破棄され、浮遊表示（Overlay）が残ることがある。
     final gapIndex = _externalInsertionIndex;
-    return Listener(
-      onPointerDown: _handleSortPointerDown,
-      onPointerMove: _handleSortPointerMove,
-      onPointerUp: _handleSortPointerUp,
-      onPointerCancel: _handleSortPointerCancel,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ReorderableGridView.builder(
-            key: _sortGridKey,
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            gridDelegate: _sortGridDelegate,
-            itemCount: kifs.length,
-            proxyDecorator: (child, index, animation) {
-              return Material(
-                elevation: 6,
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: child,
-              );
-            },
-            onReorderStart: (index) => _handleSortDragStart(kifs, index),
-            onReorder: (oldIndex, newIndex) {
-              if (_suppressNextReorder) {
-                _suppressNextReorder = false;
-                return;
-              }
-              // 外部からの挿入表示中は、この一覧自身の並び替えは走らない。
-              if (gapIndex != null) return;
-              setState(() {
-                final item = kifs.removeAt(oldIndex);
-                kifs.insert(newIndex, item);
-                _tempKifs = List.from(kifs);
-              });
-            },
-            itemBuilder: (context, index) {
-              final kif = kifs[index];
-              final shift = gapIndex != null && index >= gapIndex
-                  ? _gridShiftExtent(index)
-                  : Offset.zero;
-              return _AnimatedReorderShift(
-                key: _shiftKey(kif.id!),
-                shift: shift,
-                snap: snapSortShift,
-                child: KifGridItem(
-                  key: ValueKey('sort_grid_${kif.id}'),
-                  kif: kif,
-                  mode: widget.mode,
-                  onRefresh: _loadKifu,
-                ),
-              );
-            },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Listener(
+          onPointerDown: _handleSortPointerDown,
+          onPointerMove: _handleSortPointerMove,
+          onPointerUp: _handleSortPointerUp,
+          onPointerCancel: _handleSortPointerCancel,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ReorderableGridView.builder(
+                key: _sortGridKey,
+                controller: _scrollController,
+                padding: _gridPadding,
+                gridDelegate: _gridDelegateForWidth(constraints.maxWidth),
+                itemCount: kifs.length,
+                proxyDecorator: (child, index, animation) {
+                  return Material(
+                    elevation: 6,
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    child: child,
+                  );
+                },
+                onReorderStart: (index) => _handleSortDragStart(kifs, index),
+                onReorder: (oldIndex, newIndex) {
+                  if (_suppressNextReorder) {
+                    _suppressNextReorder = false;
+                    return;
+                  }
+                  // 外部からの挿入表示中は、この一覧自身の並び替えは走らない。
+                  if (gapIndex != null) return;
+                  setState(() {
+                    final item = kifs.removeAt(oldIndex);
+                    kifs.insert(newIndex, item);
+                    _tempKifs = List.from(kifs);
+                  });
+                },
+                itemBuilder: (context, index) {
+                  final kif = kifs[index];
+                  final shift = gapIndex != null && index >= gapIndex
+                      ? _gridShiftExtent(index)
+                      : Offset.zero;
+                  return _AnimatedReorderShift(
+                    key: _shiftKey(kif.id!),
+                    shift: shift,
+                    snap: snapSortShift,
+                    child: KifGridItem(
+                      key: ValueKey('sort_grid_${kif.id}'),
+                      kif: kif,
+                      mode: widget.mode,
+                      onRefresh: _loadKifu,
+                    ),
+                  );
+                },
+              ),
+              if (kifs.isEmpty) _buildEmptyKifState(),
+            ],
           ),
-          if (kifs.isEmpty) _buildEmptyKifState(),
-        ],
-      ),
+        );
+      },
     );
   }
 }
