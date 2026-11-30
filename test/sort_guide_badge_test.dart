@@ -76,6 +76,12 @@ Future<void> _enterSortMode(WidgetTester tester) async {
   expect(find.text('並び替えモード'), findsOneWidget);
 }
 
+/// 並び替え確定時に表示される成功スナックバーのタイマーを消化する。
+Future<void> _drainSnackbar(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late Directory hiveDir;
 
@@ -142,6 +148,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
+    await _drainSnackbar(tester);
 
     expect(find.text('並び替えモード'), findsNothing);
     expect(find.byType(SortGuideBadge), findsNothing);
