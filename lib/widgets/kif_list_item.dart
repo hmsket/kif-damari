@@ -190,13 +190,14 @@ class KifGridItem extends StatelessWidget {
                   child: Padding(
                     key: ValueKey('grid_thumbnail_${kif.id}'),
                     padding: const EdgeInsets.all(2.0),
-                    child: Center(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
                       child: KifItemWidget.buildKifuImage(kif.imgPath),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                  padding: const EdgeInsets.fromLTRB(2, 0, 4, 4),
                   child: Text(
                     kif.title,
                     maxLines: 1,
