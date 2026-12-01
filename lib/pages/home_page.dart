@@ -665,11 +665,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         final tabs = snapshot.data ?? [];
         final selectedCount = _getSelectedCount(tabs);
         final hasSelection = selectedCount > 0;
-        final sortCurrentTabId = tabs.isNotEmpty && _currentTabIndex < tabs.length
-            ? tabs[_currentTabIndex].id
-            : null;
-        final sortCurrentState = _listKeys[sortCurrentTabId]?.currentState;
-        final bool hasKif = sortCurrentState != null && !sortCurrentState.isKifEmpty;
 
         if (_tabController == null || _tabController!.length != tabs.length) {
           _tabController?.dispose();
@@ -838,17 +833,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       onPressed: () => showSortTabsDialog(context, tabs, _refresh),
                       child: const Text('タブを並び替え'),
                     ),
-                    if (hasKif)
-                      MenuItemButton(
-                        style: AppPopupMenuStyle.itemStyle,
-                        onPressed: () {
-                          final currentTabId = tabs[_currentTabIndex].id;
-                          final state = _listKeys[currentTabId]?.currentState;
-                          if (state == null || state.isKifEmpty) return;
-                          _updateMode(AppMode.sort);
-                        },
-                        child: const Text('棋譜を並び替え'),
-                      ),
+                    MenuItemButton(
+                      style: AppPopupMenuStyle.itemStyle,
+                      onPressed: () => _updateMode(AppMode.sort),
+                      child: const Text('棋譜を並び替え'),
+                    ),
                   ],
                 ),
                 MenuAnchor(
