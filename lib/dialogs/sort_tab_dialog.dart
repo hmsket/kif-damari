@@ -25,6 +25,9 @@ class SortTabsDialogContent extends StatefulWidget {
   State<SortTabsDialogContent> createState() => _SortTabsDialogContentState();
 }
 
+const Color _rowColorEven = Color(0xFFFAFAFA);
+const Color _rowColorOdd = Color(0xFFF0F0F0);
+
 class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
   late List<TabEntity> tempTabs;
 
@@ -80,9 +83,7 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                       final tab = tempTabs[index];
                       return Container(
                         key: ValueKey(tab.id),
-                        color: index.isEven
-                            ? Colors.white
-                            : const Color(0xFFF2F2F2),
+                        color: index.isEven ? _rowColorEven : _rowColorOdd,
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                           title: Text(
