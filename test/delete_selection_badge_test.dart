@@ -27,7 +27,30 @@ void main() {
     expect(oneDigit.width, DeleteSelectionBadge.badgeWidth);
     expect(twoDigits.width, oneDigit.width);
     expect(maxTwoDigits.width, oneDigit.width);
-    expect(find.text('99件選択中'), findsOneWidget);
+    expect(find.text('99件を削除'), findsOneWidget);
+    expect(find.byIcon(Icons.delete), findsOneWidget);
+  });
+
+  testWidgets('タップするとコールバックが呼ばれる', (tester) async {
+    var tapped = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: DeleteSelectionBadge(
+              selectedCount: 3,
+              useGoogleFonts: false,
+              onTap: () => tapped++,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DeleteSelectionBadge));
+    await tester.pump();
+
+    expect(tapped, 1);
   });
 
   testWidgets('左端からアイコンまでの余白は8に戻り、右余白も8のまま', (tester) async {

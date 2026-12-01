@@ -167,22 +167,22 @@ void main() {
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
-    expect(find.text('2件選択中'), findsOneWidget);
+    expect(find.text('2件を削除'), findsOneWidget);
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isNull);
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
-    expect(find.text('2件選択中'), findsOneWidget);
+    expect(find.text('2件を削除'), findsOneWidget);
 
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
-    expect(find.textContaining('件選択中'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
   });
 
   testWidgets('件数バッジは一覧に重なり、バッジの左右に余分な領域がない', (tester) async {
@@ -214,6 +214,32 @@ void main() {
     expect(overlaySize.width, DeleteSelectionBadge.badgeWidth);
   });
 
+  testWidgets('選択中に下部バッジをタップすると削除確認ダイアログが開き削除できる', (tester) async {
+    final kifsByTab = _kifs();
+    final kifDao = _FakeKifDao(kifsByTab);
+    await _pumpHomePage(tester, _FakeTabDao(_tabs(), kifsByTab), kifDao);
+
+    await _enterDeleteMode(tester);
+    await tester.tap(find.text('棋譜A'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1件を削除'), findsOneWidget);
+    await tester.tap(find.byType(DeleteSelectionBadge));
+    await tester.pumpAndSettle();
+
+    expect(find.text('棋譜を削除します'), findsOneWidget);
+    expect(find.text('選択した棋譜：1 件'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, '削除'));
+    await tester.pumpAndSettle();
+
+    expect(kifDao.deletedIds, contains(11));
+    expect(find.text('棋譜A'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
+
+    await _drainSnackbar(tester);
+  });
+
   testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {
     await _pumpHomePage(
       tester,
@@ -229,7 +255,7 @@ void main() {
     await tester.tap(tabBCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabBCheckbox).value, isTrue);
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();

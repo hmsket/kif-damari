@@ -6,54 +6,55 @@ class DeleteSelectionBadge extends StatelessWidget {
 
   final int selectedCount;
   final bool useGoogleFonts;
+  final VoidCallback? onTap;
 
   const DeleteSelectionBadge({
     super.key,
     required this.selectedCount,
     this.useGoogleFonts = true,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final textStyle = useGoogleFonts
         ? GoogleFonts.notoSansJp(
-            color: Colors.red.shade800,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 14,
           )
-        : TextStyle(
-            color: Colors.red.shade800,
+        : const TextStyle(
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 14,
           );
 
-    return Container(
-      width: badgeWidth,
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
+    return Material(
+      color: Colors.red.shade600,
+      elevation: 1,
+      shadowColor: const Color(0x14000000),
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: badgeWidth,
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+          child: Row(
+            children: [
+              const Icon(Icons.delete, color: Colors.white, size: 20),
+              const SizedBox(width: 0),
+              Expanded(
+                child: Text(
+                  '$selectedCount件を削除',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: textStyle,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, color: Colors.red, size: 20),
-          const SizedBox(width: 0),
-          Expanded(
-            child: Text(
-              '$selectedCount件選択中',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: textStyle,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

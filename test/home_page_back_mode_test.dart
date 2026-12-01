@@ -160,12 +160,12 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await _pressSystemBack(tester);
 
     expect(find.text('削除モード'), findsNothing);
-    expect(find.textContaining('件選択中'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
     expect(find.byType(HomePage), findsOneWidget);
 
     await _enterDeleteMode(tester);
