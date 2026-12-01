@@ -112,6 +112,7 @@ void main() {
     await _enterSortMode(tester);
 
     await tester.tap(find.byIcon(Icons.check));
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
