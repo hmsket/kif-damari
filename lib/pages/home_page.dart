@@ -19,6 +19,7 @@ import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
 import 'package:kifdamari/widgets/kif_colors.dart';
 import 'package:kifdamari/widgets/mode_badge.dart';
+import 'package:kifdamari/widgets/sort_guide_badge.dart';
 import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
@@ -632,6 +633,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// 画面下部に表示するバッジ。並び替え案内と削除件数で
+  /// 形・位置をそろえる。
+  Widget? _buildBottomBadge(int selectedCount, bool hasSelection) {
+    final Widget? badge;
+    if (_currentMode == AppMode.sort) {
+      badge = SortGuideBadge(useGoogleFonts: widget.useGoogleFonts);
+    } else if (hasSelection) {
+      badge = DeleteSelectionBadge(
+        selectedCount: selectedCount,
+        useGoogleFonts: widget.useGoogleFonts,
+      );
+    } else {
+      badge = null;
+    }
+    if (badge == null) return null;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [badge],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<TabEntity>>(
@@ -942,22 +970,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                   ),
           ),
-          bottomNavigationBar: hasSelection
-              ? SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        DeleteSelectionBadge(
-                          selectedCount: selectedCount,
-                          useGoogleFonts: widget.useGoogleFonts,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : null,
+          bottomNavigationBar:
+              _buildBottomBadge(selectedCount, hasSelection),
           body: SafeArea(
             child: Stack(
               key: _listAreaKey,
