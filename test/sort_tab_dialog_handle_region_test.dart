@@ -49,9 +49,9 @@ Future<void> _expectReorderFrom(
   await gesture.up();
   await tester.pumpAndSettle();
 
-  // 掴んだタブ2がタブ3より下へ移動している（並び替えが発動している）。
+  // 掴んだタブ1がタブ3より下へ移動している（並び替えが発動している）。
   expect(
-    tester.getTopLeft(find.text('タブ2')).dy,
+    tester.getTopLeft(find.text('タブ1')).dy,
     greaterThan(tester.getTopLeft(find.text('タブ3')).dy),
   );
 }
@@ -106,10 +106,10 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    // タブ名側のドラッグでは並び替えは起きず、行の順序が変わらない。
+    // タブ名側のドラッグでは並び替えは起きず、タブ1はタブ2より上のまま。
     expect(
-      tester.getTopLeft(find.text('タブ2')).dy,
-      lessThan(tester.getTopLeft(find.text('タブ3')).dy),
+      tester.getTopLeft(find.text('タブ1')).dy,
+      lessThan(tester.getTopLeft(find.text('タブ2')).dy),
     );
   });
 }
