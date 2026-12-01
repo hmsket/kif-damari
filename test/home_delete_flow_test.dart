@@ -209,6 +209,74 @@ void main() {
     expect(kifCheckbox.value, isTrue);
   });
 
+  testWidgets('タブ削除ダイアログの文言・枠線・行背景色・ボタン文言が仕様どおり', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('タブを削除する'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(Dialog);
+
+    expect(
+      find.descendant(of: dialog, matching: find.text('タブを削除')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('タブを削除します')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text('削除するタブを選択してください'),
+      ),
+      findsNothing,
+    );
+
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('delete_tab_row_1')),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).border != null,
+        ),
+      ),
+      findsNothing,
+    );
+
+    final firstRow = tester.widget<Container>(
+      find.byKey(const ValueKey('delete_tab_row_1')),
+    );
+    final secondRow = tester.widget<Container>(
+      find.byKey(const ValueKey('delete_tab_row_2')),
+    );
+    expect(firstRow.color, const Color(0xFFFAFAFA));
+    expect(secondRow.color, const Color(0xFFF0F0F0));
+
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(ElevatedButton, '確認'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(ElevatedButton, '進む'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('タブ削除ダイアログで複数タブを確認経由で削除でき中の棋譜も消える', (tester) async {
     final kifsByTab = _kifs();
     final tabDao = _FakeTabDao(_tabs(), kifsByTab);
@@ -220,14 +288,14 @@ void main() {
     await tester.tap(find.text('タブを削除する'));
     await tester.pumpAndSettle();
 
-    expect(find.text('削除するタブを選択してください'), findsOneWidget);
+    expect(find.text('削除するタブを選択してください'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_1')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_2')));
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(ElevatedButton, '進む'));
+    await tester.tap(find.widgetWithText(ElevatedButton, '確認'));
     await tester.pumpAndSettle();
 
     expect(
