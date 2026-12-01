@@ -28,6 +28,18 @@ class SortTabsDialogContent extends StatefulWidget {
 const Color _rowColorEven = Color(0xFFFAFAFA);
 const Color _rowColorOdd = Color(0xFFF0F0F0);
 
+const double _listTileHorizontalPadding = 12.0;
+const double _handleIconPadding = 8.0;
+const double _handleIconSize = 24.0;
+
+/// ハンドルのタップ領域の左端からアイテム右端までの幅。
+///
+/// この範囲全体をドラッグ開始領域にして、アイコンの際や行の上下で
+/// 反応が抜けないようにする。
+const double _handleDragRegionWidth = _handleIconPadding * 2 +
+    _handleIconSize +
+    _listTileHorizontalPadding;
+
 class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
   late List<TabEntity> tempTabs;
 
@@ -84,25 +96,43 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                       return Container(
                         key: ValueKey(tab.id),
                         color: index.isEven ? _rowColorEven : _rowColorOdd,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                          title: Text(
-                            tab.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          trailing: _SortHandleDragStartListener(
-                            index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.drag_handle,
-                                color: Colors.grey,
+                        child: Stack(
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: _listTileHorizontalPadding,
+                              ),
+                              title: Text(
+                                tab.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              trailing: const Padding(
+                                padding: EdgeInsets.all(_handleIconPadding),
+                                child: Icon(
+                                  Icons.drag_handle,
+                                  color: Colors.grey,
+                                  size: _handleIconSize,
+                                ),
                               ),
                             ),
-                          ),
+                            // ハンドルのタップ領域の左端からアイテム右端まで、
+                            // 全高をドラッグ開始領域にする。
+                            Positioned(
+                              top: 0,
+                              bottom: 0,
+                              right: 0,
+                              width: _handleDragRegionWidth,
+                              child: _SortHandleDragStartListener(
+                                index: index,
+                                child: const ColoredBox(
+                                  color: Colors.transparent,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },
