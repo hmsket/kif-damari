@@ -1003,14 +1003,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                   ),
                 if (_currentMode == AppMode.delete && hasSelection)
-                  IgnorePointer(
-                    child: Padding(
-                      key: const ValueKey('delete_selection_badge_overlay'),
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: DeleteSelectionBadge(
-                        selectedCount: selectedCount,
-                        useGoogleFonts: widget.useGoogleFonts,
-                      ),
+                  Padding(
+                    key: const ValueKey('delete_selection_badge_overlay'),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: DeleteSelectionBadge(
+                      selectedCount: selectedCount,
+                      useGoogleFonts: widget.useGoogleFonts,
+                      onTap: () => _deleteSelectedKifsAcrossTabs(tabs),
                     ),
                   ),
               ],

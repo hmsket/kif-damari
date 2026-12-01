@@ -132,19 +132,22 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜C'));
     await tester.pumpAndSettle();
-    expect(find.text('2件選択中'), findsOneWidget);
+    expect(find.text('2件を削除'), findsOneWidget);
 
     await tester.tap(find.text('タブA'));
     await tester.pumpAndSettle();
-    expect(find.text('2件選択中'), findsOneWidget);
+    expect(find.text('2件を削除'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.delete),
+    ));
     await tester.pumpAndSettle();
     expect(find.text('選択した棋譜：2 件'), findsOneWidget);
 
@@ -157,7 +160,7 @@ void main() {
       ['棋譜B'],
     );
     expect(kifDao.kifsByTab[2], isEmpty);
-    expect(find.textContaining('件選択中'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
 
     // 削除したタブへ移動しても、削除済みの棋譜が残って見えないこと。
     await tester.tap(find.text('タブB'));
@@ -175,15 +178,15 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(find.text('タブA'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     final checkbox = tester.widget<Checkbox>(find.descendant(
       of: find.byKey(const ValueKey('list_11')),
@@ -200,11 +203,11 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件選択中'), findsOneWidget);
+    expect(find.text('1件を削除'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
-    expect(find.textContaining('件選択中'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
 
     await _enterDeleteMode(tester);
     final checkbox = tester.widget<Checkbox>(find.descendant(
@@ -212,6 +215,6 @@ void main() {
       matching: find.byType(Checkbox),
     ));
     expect(checkbox.value, isFalse);
-    expect(find.textContaining('件選択中'), findsNothing);
+    expect(find.textContaining('件を削除'), findsNothing);
   });
 }
