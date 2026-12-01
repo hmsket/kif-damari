@@ -633,28 +633,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// 画面下部に表示するバッジ。並び替え案内と削除件数で
-  /// 形・位置をそろえる。
+  /// 削除モードで画面下部に表示する件数バッジ。
   Widget? _buildBottomBadge(int selectedCount, bool hasSelection) {
-    final Widget? badge;
-    if (_currentMode == AppMode.sort) {
-      badge = SortGuideBadge(useGoogleFonts: widget.useGoogleFonts);
-    } else if (hasSelection) {
-      badge = DeleteSelectionBadge(
-        selectedCount: selectedCount,
-        useGoogleFonts: widget.useGoogleFonts,
-      );
-    } else {
-      badge = null;
-    }
-    if (badge == null) return null;
+    if (!hasSelection) return null;
 
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [badge],
+          children: [
+            DeleteSelectionBadge(
+              selectedCount: selectedCount,
+              useGoogleFonts: widget.useGoogleFonts,
+            ),
+          ],
         ),
       ),
     );
@@ -1025,6 +1018,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 .map((t) => _buildKifList(t, tabs))
                                 .toList(),
                           ),
+                if (_currentMode == AppMode.sort)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SortGuideBadge(
+                              useGoogleFonts: widget.useGoogleFonts,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
