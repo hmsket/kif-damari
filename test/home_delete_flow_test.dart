@@ -9,6 +9,8 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/delete_selection_badge.dart';
+import 'package:kifdamari/widgets/kif_list_widget.dart';
 
 class _FakeTabDao extends TabDao {
   _FakeTabDao(this.tabs, this.kifsByTab);
@@ -181,6 +183,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
     expect(find.textContaining('件選択中'), findsNothing);
+  });
+
+  testWidgets('件数バッジは一覧に重なり、バッジの左右に余分な領域がない', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+    await tester.tap(find.text('棋譜A'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeleteSelectionBadge), findsOneWidget);
+
+    final badgeRect = tester.getRect(find.byType(DeleteSelectionBadge));
+    final listRect = tester.getRect(find.byType(KifListWidget).first);
+
+    // 一覧の描画領域がバッジの後ろまで続き、バッジの左右には
+    // 一覧の内容が見えていることを確認する。
+    expect(badgeRect.top, lessThan(listRect.bottom));
+    expect(listRect.left, lessThan(badgeRect.left));
+    expect(listRect.right, greaterThan(badgeRect.right));
+
+    // バッジを包む領域もバッジ本体と同じ横幅で、左右に余分な領域がない。
+    final overlaySize = tester.getSize(
+      find.byKey(const ValueKey('delete_selection_badge_overlay')),
+    );
+    expect(overlaySize.width, DeleteSelectionBadge.badgeWidth);
   });
 
   testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {

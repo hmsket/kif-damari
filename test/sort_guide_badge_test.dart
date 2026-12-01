@@ -120,12 +120,19 @@ void main() {
     );
     final decoration = badge.decoration! as BoxDecoration;
     expect(decoration.color, SortGuideBadge.backgroundColor);
-    expect(decoration.color, Colors.yellow.shade100);
+    expect(decoration.color, Colors.yellow.shade50);
+    expect(decoration.color, isNot(Colors.yellow.shade100));
     expect(decoration.borderRadius, BorderRadius.circular(24));
 
     final rect = tester.getRect(find.byType(SortGuideBadge));
     expect(rect.center.dx, closeTo(400 / 2, 1));
     expect(rect.bottom, greaterThan(800 - 80));
+
+    // バッジを包む領域もバッジ本体と同じ横幅で、左右に余分な領域がない。
+    final overlaySize = tester.getSize(
+      find.byKey(const ValueKey('sort_guide_badge_overlay')),
+    );
+    expect(overlaySize.width, SortGuideBadge.badgeWidth);
   });
 
   testWidgets('案内バッジは後ろのコンテンツに重なって表示される', (tester) async {
