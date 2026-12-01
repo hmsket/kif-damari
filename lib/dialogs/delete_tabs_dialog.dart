@@ -37,6 +37,9 @@ class DeleteTabsDialogContent extends StatefulWidget {
       _DeleteTabsDialogContentState();
 }
 
+const Color _rowColorEven = Color(0xFFFAFAFA);
+const Color _rowColorOdd = Color(0xFFF0F0F0);
+
 class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
   final Set<int> _selectedTabIds = {};
 
@@ -91,7 +94,7 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'タブを削除します',
+                'タブを削除',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -99,23 +102,11 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
-              const Text(
-                '削除するタブを選択してください',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxListHeight),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFDDDDDD)),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
                   child: ListView.builder(
                     shrinkWrap: true,
                     padding: EdgeInsets.zero,
@@ -123,23 +114,30 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                     itemBuilder: (context, index) {
                       final tab = widget.tabs[index];
                       final selected = _selectedTabIds.contains(tab.id);
-                      return ListTile(
-                        key: ValueKey('delete_tab_tile_${tab.id}'),
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 8),
-                        leading: Checkbox(
-                          key: ValueKey('delete_tab_checkbox_${tab.id}'),
-                          value: selected,
-                          onChanged: (_) => _toggleTab(tab),
-                        ),
-                        title: Text(
-                          tab.title,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.black87,
+                      return Container(
+                        key: ValueKey('delete_tab_row_${tab.id}'),
+                        color: index.isEven ? _rowColorEven : _rowColorOdd,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            key: ValueKey('delete_tab_tile_${tab.id}'),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            leading: Checkbox(
+                              key: ValueKey('delete_tab_checkbox_${tab.id}'),
+                              value: selected,
+                              onChanged: (_) => _toggleTab(tab),
+                            ),
+                            title: Text(
+                              tab.title,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            onTap: () => _toggleTab(tab),
                           ),
                         ),
-                        onTap: () => _toggleTab(tab),
                       );
                     },
                   ),
@@ -185,7 +183,7 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                       ),
                     ),
                     child: const Text(
-                      '進む',
+                      '確認',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
