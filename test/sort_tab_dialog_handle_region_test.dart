@@ -32,7 +32,7 @@ Future<void> _expectReorderFrom(
 ) async {
   await _pumpDialog(tester);
 
-  final row = tester.getRect(find.byKey(const ValueKey(2)));
+  final row = tester.getRect(find.byKey(const ValueKey<int?>(2)));
   final icon = tester.getRect(find.byIcon(Icons.drag_handle).at(1));
   final start = startPoint(row, icon);
   final targetY = tester.getCenter(find.text('タブ4')).dy;
@@ -90,7 +90,7 @@ void main() {
   testWidgets('ハンドルより左側（タブ名側）のドラッグでは並び替えない', (tester) async {
     await _pumpDialog(tester);
 
-    final row = tester.getRect(find.byKey(const ValueKey(2)));
+    final row = tester.getRect(find.byKey(const ValueKey<int?>(2)));
     final icon = tester.getRect(find.byIcon(Icons.drag_handle).at(1));
     final start = Offset(icon.left - 8 - 20, row.center.dy);
     final targetY = tester.getCenter(find.text('タブ4')).dy;
