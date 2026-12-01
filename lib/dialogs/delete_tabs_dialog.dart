@@ -117,23 +117,26 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                       return Container(
                         key: ValueKey('delete_tab_row_${tab.id}'),
                         color: index.isEven ? _rowColorEven : _rowColorOdd,
-                        child: ListTile(
-                          key: ValueKey('delete_tab_tile_${tab.id}'),
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 8),
-                          leading: Checkbox(
-                            key: ValueKey('delete_tab_checkbox_${tab.id}'),
-                            value: selected,
-                            onChanged: (_) => _toggleTab(tab),
-                          ),
-                          title: Text(
-                            tab.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.black87,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            key: ValueKey('delete_tab_tile_${tab.id}'),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            leading: Checkbox(
+                              key: ValueKey('delete_tab_checkbox_${tab.id}'),
+                              value: selected,
+                              onChanged: (_) => _toggleTab(tab),
                             ),
+                            title: Text(
+                              tab.title,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            onTap: () => _toggleTab(tab),
                           ),
-                          onTap: () => _toggleTab(tab),
                         ),
                       );
                     },
