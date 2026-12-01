@@ -7,7 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 class SortGuideBadge extends StatelessWidget {
   static const double badgeWidth = 220;
   static const String message = 'カードを長押しして移動';
-  static final Color backgroundColor = Colors.yellow.shade100;
+  static final Color backgroundColor = Colors.yellow.shade50;
 
   final bool useGoogleFonts;
 

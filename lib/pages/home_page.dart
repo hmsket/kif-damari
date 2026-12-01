@@ -633,26 +633,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// 削除モードで画面下部に表示する件数バッジ。
-  Widget? _buildBottomBadge(int selectedCount, bool hasSelection) {
-    if (!hasSelection) return null;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            DeleteSelectionBadge(
-              selectedCount: selectedCount,
-              useGoogleFonts: widget.useGoogleFonts,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<TabEntity>>(
@@ -952,11 +932,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                   ),
           ),
-          bottomNavigationBar:
-              _buildBottomBadge(selectedCount, hasSelection),
           body: SafeArea(
             child: Stack(
               key: _listAreaKey,
+              // バッジはバッジ本体の分だけ領域を占め、
+              // 左右には余分な領域を確保しない。
+              alignment: Alignment.bottomCenter,
               children: [
                 tabs.isEmpty
                     ? Center(
@@ -1008,21 +989,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 .toList(),
                           ),
                 if (_currentMode == AppMode.sort)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: IgnorePointer(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SortGuideBadge(
-                              useGoogleFonts: widget.useGoogleFonts,
-                            ),
-                          ],
-                        ),
+                  IgnorePointer(
+                    child: Padding(
+                      key: const ValueKey('sort_guide_badge_overlay'),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SortGuideBadge(
+                        useGoogleFonts: widget.useGoogleFonts,
+                      ),
+                    ),
+                  ),
+                if (_currentMode == AppMode.delete && hasSelection)
+                  IgnorePointer(
+                    child: Padding(
+                      key: const ValueKey('delete_selection_badge_overlay'),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DeleteSelectionBadge(
+                        selectedCount: selectedCount,
+                        useGoogleFonts: widget.useGoogleFonts,
                       ),
                     ),
                   ),
