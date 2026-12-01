@@ -9,6 +9,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/kif_list_widget.dart';
 import 'package:kifdamari/widgets/sort_guide_badge.dart';
 
 class _FakeTabDao extends TabDao {
@@ -102,7 +103,7 @@ void main() {
     await AppSettings().set('homeViewMode', 'list');
   });
 
-  testWidgets('並び替えモードでは黄色い案内バッジが画面下部に表示される', (tester) async {
+  testWidgets('並び替えモードでは淡い黄色の案内バッジが画面下部に表示される', (tester) async {
     await _pumpHomePage(tester);
     expect(find.byType(SortGuideBadge), findsNothing);
 
@@ -119,12 +120,26 @@ void main() {
     );
     final decoration = badge.decoration! as BoxDecoration;
     expect(decoration.color, SortGuideBadge.backgroundColor);
-    expect(decoration.color, Colors.yellow);
+    expect(decoration.color, Colors.yellow.shade100);
     expect(decoration.borderRadius, BorderRadius.circular(24));
 
     final rect = tester.getRect(find.byType(SortGuideBadge));
     expect(rect.center.dx, closeTo(400 / 2, 1));
     expect(rect.bottom, greaterThan(800 - 80));
+  });
+
+  testWidgets('案内バッジは後ろのコンテンツに重なって表示される', (tester) async {
+    await _pumpHomePage(tester);
+    await _enterSortMode(tester);
+
+    final badgeRect = tester.getRect(find.byType(SortGuideBadge));
+    final listRect = tester.getRect(find.byType(KifListWidget).first);
+
+    // 一覧の描画領域がバッジの後ろまで続き、バッジの左右には
+    // 一覧の内容が見えていることを確認する。
+    expect(badgeRect.top, lessThan(listRect.bottom));
+    expect(listRect.left, lessThan(badgeRect.left));
+    expect(listRect.right, greaterThan(badgeRect.right));
   });
 
   testWidgets('案内文言は1行に収まる', (tester) async {
