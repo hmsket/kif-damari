@@ -690,10 +690,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           drawer: const HomeDrawer(),
           appBar: AppBar(
             backgroundColor: const Color(0XFFFFFFFF),
-            // 並び替えモードではリストをスクロールしてもヘッダーを
-            // グレーに変えず、白のまま保つ。
-            scrolledUnderElevation:
-                _currentMode == AppMode.sort ? 0 : null,
+            // 全モード・全表示形式で、リストをスクロールしても
+            // ヘッダーをグレーに変えず白のまま保つ。
+            scrolledUnderElevation: 0,
+            // スクロール時の tint で背景色が変わらないようにする。
+            surfaceTintColor: Colors.transparent,
             title: Row(
               children: [
                 if (_currentMode != AppMode.normal) ...[
