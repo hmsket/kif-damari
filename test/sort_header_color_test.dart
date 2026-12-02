@@ -46,6 +46,15 @@ KifEntity _kif({
   );
 }
 
+List<KifEntity> _kifs() => List.generate(
+      40,
+      (index) => _kif(
+        id: 100 + index,
+        order: index,
+        title: '棋譜${index + 1}',
+      ),
+    );
+
 Future<void> _pumpHomePage(WidgetTester tester) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1.0;
@@ -55,14 +64,17 @@ Future<void> _pumpHomePage(WidgetTester tester) async {
   await tester.pumpWidget(MaterialApp(
     home: HomePage(
       tabDao: _FakeTabDao(),
-      kifDao: _FakeKifDao([
-        _kif(id: 11, order: 0, title: '棋譜A'),
-        _kif(id: 12, order: 1, title: '棋譜B'),
-      ]),
+      kifDao: _FakeKifDao(_kifs()),
       useGoogleFonts: false,
     ),
   ));
   await tester.pumpAndSettle();
+}
+
+Future<void> _enterEditMode(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.edit));
+  await tester.pumpAndSettle();
+  expect(find.text('編集モード'), findsOneWidget);
 }
 
 Future<void> _enterSortMode(WidgetTester tester) async {
@@ -71,6 +83,49 @@ Future<void> _enterSortMode(WidgetTester tester) async {
   await tester.tap(find.text('棋譜を並び替え'));
   await tester.pumpAndSettle();
   expect(find.text('並び替えモード'), findsOneWidget);
+}
+
+Future<void> _enterDeleteMode(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.delete));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('棋譜を削除する'));
+  await tester.pumpAndSettle();
+  expect(find.text('削除モード'), findsOneWidget);
+}
+
+Finder _verticalScrollable() {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is Scrollable && widget.axisDirection == AxisDirection.down,
+  );
+}
+
+Future<void> _scrollList(WidgetTester tester) async {
+  final scrollable = tester.state<ScrollableState>(_verticalScrollable().first);
+  final maxScrollExtent = scrollable.position.maxScrollExtent;
+  scrollable.position.jumpTo(
+    maxScrollExtent < 600 ? maxScrollExtent : 600,
+  );
+  await tester.pumpAndSettle();
+}
+
+void _expectHeaderStaysWhite(WidgetTester tester) {
+  final appBar = tester.widget<AppBar>(find.byType(AppBar));
+  expect(appBar.backgroundColor, const Color(0XFFFFFFFF));
+  expect(appBar.scrolledUnderElevation, 0);
+  expect(appBar.surfaceTintColor, Colors.transparent);
+
+  final appBarMaterial = tester.widget<Material>(
+    find
+        .descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Material),
+        )
+        .first,
+  );
+  expect(appBarMaterial.color, const Color(0XFFFFFFFF));
+  expect(appBarMaterial.elevation, 0);
+  expect(appBarMaterial.surfaceTintColor, Colors.transparent);
 }
 
 void main() {
@@ -93,30 +148,37 @@ void main() {
     await AppSettings().set('homeViewMode', 'list');
   });
 
-  testWidgets('並び替えモードではヘッダーがスクロールで色変化しない設定になる', (tester) async {
+  for (final mode in ['通常', '編集', '並び替え', '削除']) {
+    testWidgets('$modeモードの詳細リストをスクロールしてもヘッダーが白のまま', (tester) async {
+      await _pumpHomePage(tester);
+
+      if (mode == '編集') {
+        await _enterEditMode(tester);
+      } else if (mode == '並び替え') {
+        await _enterSortMode(tester);
+      } else if (mode == '削除') {
+        await _enterDeleteMode(tester);
+      }
+
+      _expectHeaderStaysWhite(tester);
+
+      await _scrollList(tester);
+
+      _expectHeaderStaysWhite(tester);
+    });
+  }
+
+  testWidgets('並び替えモードのグリッド表示をスクロールしてもヘッダーが白のまま', (tester) async {
+    await tester.runAsync(
+      () => AppSettings().set('homeViewMode', 'grid'),
+    );
     await _pumpHomePage(tester);
-
-    final normalAppBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(normalAppBar.backgroundColor, const Color(0XFFFFFFFF));
-    expect(normalAppBar.scrolledUnderElevation, isNull);
-
     await _enterSortMode(tester);
 
-    final sortAppBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(sortAppBar.backgroundColor, const Color(0XFFFFFFFF));
-    expect(sortAppBar.scrolledUnderElevation, 0);
-  });
+    _expectHeaderStaysWhite(tester);
 
-  testWidgets('並び替えモードを抜けると従来どおりのヘッダー設定に戻る', (tester) async {
-    await _pumpHomePage(tester);
-    await _enterSortMode(tester);
+    await _scrollList(tester);
 
-    await tester.tap(find.byIcon(Icons.check));
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.scrolledUnderElevation, isNull);
+    _expectHeaderStaysWhite(tester);
   });
 }
