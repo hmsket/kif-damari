@@ -203,7 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1件を削除'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
     expect(find.textContaining('件を削除'), findsNothing);
 
