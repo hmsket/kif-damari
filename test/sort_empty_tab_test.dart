@@ -85,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('並び替えモード'), findsOneWidget);
-    expect(find.text('棋譜を追加する'), findsOneWidget);
+    expect(find.text('棋譜を追加する'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
