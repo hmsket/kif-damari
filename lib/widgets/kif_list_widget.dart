@@ -76,6 +76,15 @@ class KifListWidgetState extends State<KifListWidget>
   Size? _dragItemSize;
   Offset? _pointerDownPosition;
 
+  /// 詳細リストの並び替えドラッグ中、カードの表示位置をポインタの
+  /// 横移動に追随させるためのオフセット。
+  ///
+  /// ReorderableListView は縦方向の移動だけをドラッグ位置に反映するため、
+  /// そのままではタブ切り替えで横にスライドしてもカードが元の横位置に
+  /// 残ってしまう。ポインタの横移動分を浮遊表示側で補う。
+  final ValueNotifier<Offset> _sortDragVisualOffset =
+      ValueNotifier<Offset>(Offset.zero);
+
   /// 別タブからドラッグされてきたカードを、この一覧の何番目に
   /// 挿入するかを示す。null のときは外部からの挿入表示なし。
   int? _externalInsertionIndex;
@@ -173,6 +182,7 @@ class KifListWidgetState extends State<KifListWidget>
   void dispose() {
     _scrollController.removeListener(_saveScrollPosition);
     _scrollController.dispose();
+    _sortDragVisualOffset.dispose();
     super.dispose();
   }
 
@@ -281,6 +291,7 @@ class KifListWidgetState extends State<KifListWidget>
     _suppressNextReorder = false;
     final kif = kifs[index];
     _draggingKif = kif;
+    _sortDragVisualOffset.value = Offset.zero;
 
     // ドラッグ中カードの実体（サイズと掴んだ位置）を覚えておく。
     // タブをまたいだ後も、この矩形を基準に同一タブ内と同じ挿入判定を行う。
@@ -311,6 +322,11 @@ class KifListWidgetState extends State<KifListWidget>
 
   void _handleSortPointerMove(PointerMoveEvent event) {
     if (_draggingKif == null) return;
+    final downPosition = _pointerDownPosition;
+    if (downPosition != null) {
+      _sortDragVisualOffset.value =
+          Offset(event.position.dx - downPosition.dx, 0);
+    }
     widget.onSortDragUpdate?.call(event.position);
   }
 
@@ -326,6 +342,7 @@ class KifListWidgetState extends State<KifListWidget>
     final kif = _draggingKif;
     if (kif == null) return;
     _draggingKif = null;
+    _sortDragVisualOffset.value = Offset.zero;
 
     final suppressInternalReorder =
         widget.onSortDragEnd?.call(kif, globalPosition) ?? false;
@@ -626,11 +643,20 @@ class KifListWidgetState extends State<KifListWidget>
             itemCount: kifs.length,
             buildDefaultDragHandles: false,
             proxyDecorator: (child, index, animation) {
-              return Material(
-                elevation: 80,
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: child,
+              return ValueListenableBuilder<Offset>(
+                valueListenable: _sortDragVisualOffset,
+                builder: (context, visualOffset, _) {
+                  return Transform.translate(
+                    offset: visualOffset,
+                    child: Material(
+                      key: const ValueKey('sort_drag_proxy'),
+                      elevation: 80,
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      child: child,
+                    ),
+                  );
+                },
               );
             },
             onReorderStart: (index) => _handleSortDragStart(kifs, index),

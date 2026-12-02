@@ -768,4 +768,47 @@ void main() {
     final kifDao = _FakeKifDao(_kifsWithTargets());
     await _dragOntoExistingCard(tester, kifDao, isGrid: false);
   });
+
+  testWidgets('リスト: 端ゾーンでタブを切り替えた後もドラッグ中のカードがポインタの横座標に追随する',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+    await tester.runAsync(() => AppSettings().set('homeViewMode', 'list'));
+    final kifDao = _FakeKifDao(_kifsWithTargets());
+    await _pumpHomePage(tester, _FakeTabDao(_tabs()), kifDao);
+    await _enterSortMode(tester);
+
+    final source = find.text('移動元1');
+    final startPointer = tester.getCenter(source);
+    final gesture = await _startLongPressDrag(tester, source);
+
+    final dragProxy = find.byKey(const ValueKey('sort_drag_proxy'));
+    expect(dragProxy, findsOneWidget);
+    final proxyStart = tester.getCenter(dragProxy);
+
+    // 右端ゾーンへ移動してタブを切り替える。
+    final edge = _edgePosition(tester, source, right: true);
+    await _hoverAtEdge(tester, gesture, edge);
+    expect(find.text('移動先1'), findsOneWidget);
+
+    // タブ切り替えをまたいでも、カードはポインタの横移動分だけ動いている。
+    final proxyAfterSwitch = tester.getCenter(dragProxy);
+    expect(
+      proxyAfterSwitch.dx - proxyStart.dx,
+      closeTo(edge.dx - startPointer.dx, 1.0),
+    );
+
+    // 切り替え先のタブ上で横へ動かしても、カードがポインタに追随する。
+    final target = Offset(120, edge.dy);
+    await gesture.moveTo(target);
+    await tester.pump();
+    final proxyAfterMove = tester.getCenter(dragProxy);
+    expect(
+      proxyAfterMove.dx - proxyStart.dx,
+      closeTo(target.dx - startPointer.dx, 1.0),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await _drainSnackbar(tester);
+  });
 }
