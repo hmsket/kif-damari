@@ -591,7 +591,13 @@ class KifListWidgetState extends State<KifListWidget>
   }
 
   /// 棋譜が1件もないときの「棋譜を追加する」表示。
+  ///
+  /// 編集・並び替え・削除モードでは追加操作を行わないため、
+  /// 通常モードのときだけボタンを表示する。
   Widget _buildEmptyKifState() {
+    if (widget.mode != AppMode.normal) {
+      return const SizedBox.shrink();
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(bottom: 40.0),
