@@ -865,6 +865,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
+                        // 選択中タブは薄グレーの角丸ピルで表示し、
+                        // 青い下線インジケーターは使わない。
+                        indicator: BoxDecoration(
+                          color: const Color(0xFFE5E7EB),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        indicatorPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        dividerColor: Colors.transparent,
                         tabs: tabs.map((t) {
                           final tabId = t.id!;
                           final tabState = _listKeys[tabId]?.currentState;
