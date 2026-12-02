@@ -201,10 +201,11 @@ class _SortTabSlideViewState extends State<SortTabSlideView>
                         // 画面外のタブはレイアウトを保ったまま描画だけを止める。
                         // 全タブを毎フレーム描画・再構築するとスワイプが重く
                         // なるため、表示範囲に入っているタブだけを描画する。
-                        // Offstage は状態とレイアウトを維持するので、タブを
-                        // またぐドラッグでもドラッグ元の一覧は破棄されない。
-                        child: Offstage(
-                          offstage: (i - position).abs() >= 1.0,
+                        // opacity 0 では子を描画しないうえ、状態とレイアウトは
+                        // 維持されるので、タブをまたぐドラッグでもドラッグ元の
+                        // 一覧は破棄されない。
+                        child: Opacity(
+                          opacity: (i - position).abs() < 1.0 ? 1.0 : 0.0,
                           child: RepaintBoundary(
                             child: widget.children[i],
                           ),
