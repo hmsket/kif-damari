@@ -706,7 +706,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // 削除モードのときはキャンセルボタンを表示
+                    // 削除モードでは削除を下部バッジに一本化し、
+                    // ヘッダー右端にモードを抜ける × のみを置く。
                     if (_currentMode == AppMode.delete)
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -714,47 +715,32 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         onPressed: () {
                           _updateMode(AppMode.normal);
                         },
-                      ),
-                    
-                    // チェックボタン（非表示のときもレイアウト上のスペースを維持するために Opacity を利用）
-                    Opacity(
-                      opacity: (_currentMode != AppMode.delete || hasSelection) ? 1.0 : 0.0,
-                      child: IgnorePointer(
-                        ignoring: _currentMode == AppMode.delete && !hasSelection,
-                        child: IconButton(
-                          icon: Icon(
-                            _currentMode == AppMode.delete
-                                ? Icons.delete
-                                : Icons.check,
-                          ),
-                          onPressed: () async {
-                            if (_currentMode == AppMode.sort) {
-                              if (tabs.isEmpty) {
-                                _updateMode(AppMode.normal);
-                                return;
-                              }
-                              final currentTabId = tabs[_currentTabIndex].id;
-                              final state = _listKeys[currentTabId]?.currentState;
-                              
-                              if (state == null || state.isKifEmpty) {
-                                _updateMode(AppMode.normal);
-                                return;
-                              }
-                              
-                              await state.saveOrder();
-                              if (mounted) ShowSuccessSnackbar.show(context, "棋譜の並び順を更新しました");
+                      )
+                    else
+                      IconButton(
+                        icon: const Icon(Icons.check),
+                        onPressed: () async {
+                          if (_currentMode == AppMode.sort) {
+                            if (tabs.isEmpty) {
                               _updateMode(AppMode.normal);
-                            } else if (_currentMode == AppMode.delete) {
-                              if (tabs.isNotEmpty) {
-                                await _deleteSelectedKifsAcrossTabs(tabs);
-                              }
-                            } else if (_currentMode == AppMode.edit) {
-                              _updateMode(AppMode.normal);
+                              return;
                             }
-                          },
-                        ),
+                            final currentTabId = tabs[_currentTabIndex].id;
+                            final state = _listKeys[currentTabId]?.currentState;
+                            
+                            if (state == null || state.isKifEmpty) {
+                              _updateMode(AppMode.normal);
+                              return;
+                            }
+                            
+                            await state.saveOrder();
+                            if (mounted) ShowSuccessSnackbar.show(context, "棋譜の並び順を更新しました");
+                            _updateMode(AppMode.normal);
+                          } else if (_currentMode == AppMode.edit) {
+                            _updateMode(AppMode.normal);
+                          }
+                        },
                       ),
-                    ),
                   ],
                 )
               ] else ...[
