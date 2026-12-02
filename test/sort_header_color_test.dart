@@ -101,7 +101,11 @@ Finder _verticalScrollable() {
 }
 
 Future<void> _scrollList(WidgetTester tester) async {
-  await tester.drag(_verticalScrollable().first, const Offset(0, -600));
+  final scrollable = tester.state<ScrollableState>(_verticalScrollable().first);
+  final maxScrollExtent = scrollable.position.maxScrollExtent;
+  scrollable.position.jumpTo(
+    maxScrollExtent < 600 ? maxScrollExtent : 600,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -165,7 +169,9 @@ void main() {
   }
 
   testWidgets('並び替えモードのグリッド表示をスクロールしてもヘッダーが白のまま', (tester) async {
-    await AppSettings().set('homeViewMode', 'grid');
+    await tester.runAsync(
+      () => AppSettings().set('homeViewMode', 'grid'),
+    );
     await _pumpHomePage(tester);
     await _enterSortMode(tester);
 
