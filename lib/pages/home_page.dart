@@ -708,11 +708,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // 削除モードでは削除を下部バッジに一本化し、
-                    // ヘッダー右端にモードを抜ける × のみを置く。
+                    // ヘッダー右端にモードを抜けるチェックのみを置く。
                     if (_currentMode == AppMode.delete)
                       IconButton(
-                        icon: const Icon(Icons.close),
-                        tooltip: 'キャンセル',
+                        icon: const Icon(Icons.check),
                         onPressed: () {
                           _updateMode(AppMode.normal);
                         },
