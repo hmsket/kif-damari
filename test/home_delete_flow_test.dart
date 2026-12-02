@@ -240,6 +240,32 @@ void main() {
     await _drainSnackbar(tester);
   });
 
+  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、×が右端にある', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    final appBar = find.byType(AppBar);
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.delete)),
+      findsNothing,
+    );
+
+    final closeButton = find.ancestor(
+      of: find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
+      matching: find.byType(IconButton),
+    );
+    expect(closeButton, findsOneWidget);
+
+    final appBarRect = tester.getRect(appBar);
+    final closeRect = tester.getRect(closeButton);
+    expect(closeRect.right, closeTo(appBarRect.right, 24.0));
+  });
+
   testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {
     await _pumpHomePage(
       tester,

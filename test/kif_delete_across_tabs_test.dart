@@ -9,6 +9,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/delete_selection_badge.dart';
 
 class _FakeTabDao extends TabDao {
   _FakeTabDao(this.tabs);
@@ -144,10 +145,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2件を削除'), findsOneWidget);
 
-    await tester.tap(find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.delete),
-    ));
+    await tester.tap(find.byType(DeleteSelectionBadge));
     await tester.pumpAndSettle();
     expect(find.text('選択した棋譜：2 件'), findsOneWidget);
 
