@@ -64,6 +64,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _currentTabIndex = 0;
 
   final Map<int, GlobalKey<KifListWidgetState>> _listKeys = {};
+  final Map<int, GlobalKey> _tabKeys = {};
   final Map<int, Set<int>> _selectedKifIdsByTab = {};
   final Map<int, int> _tabKifCounts = {};
   final GlobalKey _listAreaKey = GlobalKey();
@@ -197,6 +198,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     setState(() {
       _currentMode = mode;
     });
+    // モードに入るとタブにチェックボックスやアイコンが付いて横幅が
+    // 広がり、選択中のタブが見切れることがある。モード遷移後に
+    // 選択中タブが完全に見える位置までタブバーを移動させる。
+    if (mode != AppMode.normal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _ensureSelectedTabVisible();
+      });
+    }
+  }
+
+  /// 選択中のタブがタブバー内に収まるまで横スクロールする。
+  void _ensureSelectedTabVisible() {
+    final tabId = _activeTabId;
+    if (tabId == null) return;
+    final tabContext = _tabKeys[tabId]?.currentContext;
+    if (tabContext == null) return;
+    Scrollable.ensureVisible(
+      tabContext,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
   }
 
   void _refresh() {
@@ -899,6 +923,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       : null;
                           return Tab(
                             child: Row(
+                              key: _tabKeys.putIfAbsent(
+                                tabId,
+                                () => GlobalKey(),
+                              ),
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (_currentMode == AppMode.delete)
