@@ -40,6 +40,11 @@ class DeleteTabsDialogContent extends StatefulWidget {
 const Color _rowColorEven = Color(0xFFFAFAFA);
 const Color _rowColorOdd = Color(0xFFF0F0F0);
 
+/// 「棋譜を編集」ダイアログの入力欄に合わせた枠線。
+const Color _listBorderColor = Color(0xFFCCCCCC);
+const double _listBorderWidth = 1.5;
+const double _listBorderRadius = 12.0;
+
 class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
   final Set<int> _selectedTabIds = {};
 
@@ -129,8 +134,16 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
               const SizedBox(height: 24),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxListHeight),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  key: const ValueKey('delete_tabs_list_frame'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(_listBorderRadius),
+                    border: Border.all(
+                      color: _listBorderColor,
+                      width: _listBorderWidth,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
