@@ -876,6 +876,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           horizontal: 4,
                           vertical: 6,
                         ),
+                        // 押下時のハイライト/波紋もピルと同じ角丸にして、
+                        // 四角い影が見えないようにする。
+                        splashBorderRadius: BorderRadius.circular(18),
                         dividerColor: Colors.transparent,
                         tabs: tabs.map((t) {
                           final tabId = t.id!;
