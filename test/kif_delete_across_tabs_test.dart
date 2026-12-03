@@ -133,17 +133,17 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜C'));
     await tester.pumpAndSettle();
-    expect(find.text('2件を削除'), findsOneWidget);
+    expect(find.text('2件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('タブA'));
     await tester.pumpAndSettle();
-    expect(find.text('2件を削除'), findsOneWidget);
+    expect(find.text('2件を削除する'), findsOneWidget);
 
     await tester.tap(find.byType(DeleteSelectionBadge));
     await tester.pumpAndSettle();
@@ -176,15 +176,15 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('タブA'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     final checkbox = tester.widget<Checkbox>(find.descendant(
       of: find.byKey(const ValueKey('list_11')),
@@ -201,9 +201,9 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(find.textContaining('件を削除'), findsNothing);
 

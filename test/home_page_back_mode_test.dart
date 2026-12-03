@@ -160,7 +160,7 @@ void main() {
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await _pressSystemBack(tester);
 

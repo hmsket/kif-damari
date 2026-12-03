@@ -167,17 +167,17 @@ void main() {
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
-    expect(find.text('2件を削除'), findsOneWidget);
+    expect(find.text('2件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isNull);
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
-    expect(find.text('2件を削除'), findsOneWidget);
+    expect(find.text('2件を削除する'), findsOneWidget);
 
     await tester.tap(tabCheckbox);
     await tester.pumpAndSettle();
@@ -223,7 +223,7 @@ void main() {
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
     await tester.tap(find.byType(DeleteSelectionBadge));
     await tester.pumpAndSettle();
 
@@ -240,7 +240,7 @@ void main() {
     await _drainSnackbar(tester);
   });
 
-  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、チェックが右端にある', (tester) async {
+  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、×が右端にある', (tester) async {
     await _pumpHomePage(
       tester,
       _FakeTabDao(_tabs(), _kifs()),
@@ -255,19 +255,19 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
+      find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
       findsNothing,
     );
 
-    final checkButton = find.ancestor(
-      of: find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
+    final closeButton = find.ancestor(
+      of: find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
       matching: find.byType(IconButton),
     );
-    expect(checkButton, findsOneWidget);
+    expect(closeButton, findsOneWidget);
 
     final appBarRect = tester.getRect(appBar);
-    final checkRect = tester.getRect(checkButton);
-    expect(checkRect.right, closeTo(appBarRect.right, 24.0));
+    final closeRect = tester.getRect(closeButton);
+    expect(closeRect.right, closeTo(appBarRect.right, 24.0));
   });
 
   testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {
@@ -285,7 +285,7 @@ void main() {
     await tester.tap(tabBCheckbox);
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(tabBCheckbox).value, isTrue);
-    expect(find.text('1件を削除'), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();

@@ -194,7 +194,7 @@ void main() {
       selected: 'タブA',
       unselected: 'タブB',
     );
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 並び替えモード

@@ -46,7 +46,7 @@ class DeleteSelectionBadge extends StatelessWidget {
               const SizedBox(width: 0),
               Expanded(
                 child: Text(
-                  '$selectedCount件を削除',
+                  '$selectedCount件を削除する',
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: textStyle,
