@@ -364,6 +364,71 @@ void main() {
     );
   });
 
+  testWidgets('タブ削除ダイアログの全選択チェックで全タブのチェックが切り替わる', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('タブを削除する'));
+    await tester.pumpAndSettle();
+
+    final allCheckbox =
+        find.byKey(const ValueKey('delete_all_tabs_checkbox'));
+    final tab1Checkbox = find.byKey(const ValueKey('delete_tab_checkbox_1'));
+    final tab2Checkbox = find.byKey(const ValueKey('delete_tab_checkbox_2'));
+
+    expect(tester.widget<Checkbox>(allCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(tab1Checkbox).value, isFalse);
+    expect(tester.widget<Checkbox>(tab2Checkbox).value, isFalse);
+
+    await tester.tap(allCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(allCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(tab1Checkbox).value, isTrue);
+    expect(tester.widget<Checkbox>(tab2Checkbox).value, isTrue);
+
+    await tester.tap(allCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(allCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(tab1Checkbox).value, isFalse);
+    expect(tester.widget<Checkbox>(tab2Checkbox).value, isFalse);
+  });
+
+  testWidgets('タブ削除ダイアログで一部選択時に全選択チェックが中間状態になる', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs(), _kifs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('タブを削除する'));
+    await tester.pumpAndSettle();
+
+    final allCheckbox =
+        find.byKey(const ValueKey('delete_all_tabs_checkbox'));
+    final tab1Checkbox = find.byKey(const ValueKey('delete_tab_checkbox_1'));
+    final tab2Checkbox = find.byKey(const ValueKey('delete_tab_checkbox_2'));
+
+    await tester.tap(tab1Checkbox);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Checkbox>(allCheckbox).value, isNull);
+    expect(tester.widget<Checkbox>(tab1Checkbox).value, isTrue);
+    expect(tester.widget<Checkbox>(tab2Checkbox).value, isFalse);
+
+    await tester.tap(allCheckbox);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(allCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(tab1Checkbox).value, isTrue);
+    expect(tester.widget<Checkbox>(tab2Checkbox).value, isTrue);
+  });
+
   testWidgets('タブ削除ダイアログで複数タブを確認経由で削除でき中の棋譜も消える', (tester) async {
     final kifsByTab = _kifs();
     final tabDao = _FakeTabDao(_tabs(), kifsByTab);
