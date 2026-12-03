@@ -14,6 +14,7 @@ import 'package:kifdamari/settings/kif_reward_setting.dart';
 import 'package:kifdamari/snackbars/show_error_snackbar.dart';
 import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/circular_icon_background.dart';
 import 'package:kifdamari/widgets/constants.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
@@ -953,7 +954,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     onTap: () => showEditTabDialog(context, t, _refresh),
                                     child: const Padding(
                                       padding: EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                      child: Icon(Icons.edit, size: 20, color: Colors.green),
+                                      child: CircularIconBackground(
+                                        size: 28,
+                                        child: Icon(
+                                          Icons.edit,
+                                          size: 20,
+                                          color: Colors.green,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 Text(t.title),
