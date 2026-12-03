@@ -53,6 +53,30 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
     });
   }
 
+  Set<int> get _selectableTabIds =>
+      widget.tabs.map((tab) => tab.id).whereType<int>().toSet();
+
+  /// 全タブが選択中なら true、一部だけなら null、未選択なら false。
+  bool? get _allTabsSelectionValue {
+    final ids = _selectableTabIds;
+    if (ids.isEmpty) return false;
+    final selectedCount = ids.where(_selectedTabIds.contains).length;
+    if (selectedCount == 0) return false;
+    if (selectedCount == ids.length) return true;
+    return null;
+  }
+
+  void _toggleAllTabs() {
+    final ids = _selectableTabIds;
+    setState(() {
+      if (_allTabsSelectionValue == true) {
+        _selectedTabIds.clear();
+      } else {
+        _selectedTabIds.addAll(ids);
+      }
+    });
+  }
+
   Future<void> _proceedToConfirm() async {
     final selectedTabs = widget.tabs
         .where((tab) => _selectedTabIds.contains(tab.id))
@@ -107,39 +131,73 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                 constraints: BoxConstraints(maxHeight: maxListHeight),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: widget.tabs.length,
-                    itemBuilder: (context, index) {
-                      final tab = widget.tabs[index];
-                      final selected = _selectedTabIds.contains(tab.id);
-                      return Container(
-                        key: ValueKey('delete_tab_row_${tab.id}'),
-                        color: index.isEven ? _rowColorEven : _rowColorOdd,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        key: const ValueKey('delete_all_tabs_row'),
+                        color: _rowColorEven,
                         child: Material(
                           type: MaterialType.transparency,
                           child: ListTile(
-                            key: ValueKey('delete_tab_tile_${tab.id}'),
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 8),
                             leading: Checkbox(
-                              key: ValueKey('delete_tab_checkbox_${tab.id}'),
-                              value: selected,
-                              onChanged: (_) => _toggleTab(tab),
+                              key: const ValueKey('delete_all_tabs_checkbox'),
+                              tristate: true,
+                              value: _allTabsSelectionValue,
+                              onChanged: (_) => _toggleAllTabs(),
                             ),
-                            title: Text(
-                              tab.title,
-                              style: const TextStyle(
+                            title: const Text(
+                              'すべて',
+                              style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.black87,
                               ),
                             ),
-                            onTap: () => _toggleTab(tab),
+                            onTap: _toggleAllTabs,
                           ),
                         ),
-                      );
-                    },
+                      ),
+                      Flexible(
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: widget.tabs.length,
+                          itemBuilder: (context, index) {
+                            final tab = widget.tabs[index];
+                            final selected = _selectedTabIds.contains(tab.id);
+                            return Container(
+                              key: ValueKey('delete_tab_row_${tab.id}'),
+                              color:
+                                  index.isEven ? _rowColorEven : _rowColorOdd,
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: ListTile(
+                                  key: ValueKey('delete_tab_tile_${tab.id}'),
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 8),
+                                  leading: Checkbox(
+                                    key: ValueKey(
+                                        'delete_tab_checkbox_${tab.id}'),
+                                    value: selected,
+                                    onChanged: (_) => _toggleTab(tab),
+                                  ),
+                                  title: Text(
+                                    tab.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  onTap: () => _toggleTab(tab),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
