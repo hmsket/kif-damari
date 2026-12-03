@@ -326,25 +326,23 @@ void main() {
       findsNothing,
     );
 
-    expect(
-      find.ancestor(
-        of: find.byKey(const ValueKey('delete_tab_row_1')),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Container &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).border != null,
-        ),
-      ),
-      findsNothing,
-    );
-
     final firstRow = tester.widget<Container>(
       find.byKey(const ValueKey('delete_tab_row_1')),
     );
     final secondRow = tester.widget<Container>(
       find.byKey(const ValueKey('delete_tab_row_2')),
     );
+
+    final frame = tester.widget<Container>(
+      find.byKey(const ValueKey('delete_tabs_list_frame')),
+    );
+    final frameDecoration = frame.decoration! as BoxDecoration;
+    expect(frameDecoration.border, isNotNull);
+
+    // 枠線はリスト外周のフレームだけに描き、各行自体には付けない。
+    expect(firstRow.decoration, isNull);
+    expect(secondRow.decoration, isNull);
+
     expect(firstRow.color, const Color(0xFFFAFAFA));
     expect(secondRow.color, const Color(0xFFF0F0F0));
 
