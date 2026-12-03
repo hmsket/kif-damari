@@ -54,6 +54,15 @@ Future<void> _pumpHomePage(WidgetTester tester) async {
 TabBar _tabBar(WidgetTester tester) =>
     tester.widget<TabBar>(find.byType(TabBar));
 
+List<InkWell> _tabInkWells(WidgetTester tester) => tester
+    .widgetList<InkWell>(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.byType(InkWell),
+      ),
+    )
+    .toList();
+
 TextStyle _tabTextStyle(WidgetTester tester, String title) {
   final paragraph = tester.renderObject<RenderParagraph>(find.text(title));
   final span = paragraph.text as TextSpan;
@@ -117,6 +126,32 @@ void main() {
       selected: 'タブA',
       unselected: 'タブB',
     );
+  });
+
+  testWidgets('タブ押下時のハイライトはピルと同じ角丸になる', (tester) async {
+    await _pumpHomePage(tester);
+
+    final radius = BorderRadius.circular(18);
+    final beforePress = _tabInkWells(tester);
+    expect(beforePress, isNotEmpty);
+    for (final inkWell in beforePress) {
+      expect(inkWell.borderRadius, radius);
+    }
+
+    // 押下中も同じ角丸のハイライトが使われる（四角い影にならない）。
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('タブB')),
+    );
+    await tester.pump();
+
+    final duringPress = _tabInkWells(tester);
+    expect(duringPress, isNotEmpty);
+    for (final inkWell in duringPress) {
+      expect(inkWell.borderRadius, radius);
+    }
+
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('タブを切り替えるとピルの選択表示が移動する', (tester) async {
