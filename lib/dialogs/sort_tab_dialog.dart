@@ -28,6 +28,11 @@ class SortTabsDialogContent extends StatefulWidget {
 const Color _rowColorEven = Color(0xFFFAFAFA);
 const Color _rowColorOdd = Color(0xFFF0F0F0);
 
+/// 「棋譜を編集」ダイアログの入力欄に合わせた枠線。
+const Color _listBorderColor = Color(0xFFCCCCCC);
+const double _listBorderWidth = 1.5;
+const double _listBorderRadius = 12.0;
+
 const double _listTileHorizontalPadding = 12.0;
 const double _handleIconPadding = 8.0;
 const double _handleIconSize = 24.0;
@@ -79,8 +84,16 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
               // 並び替えリスト
               SizedBox(
                 height: 380,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  key: const ValueKey('sort_tabs_list_frame'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(_listBorderRadius),
+                    border: Border.all(
+                      color: _listBorderColor,
+                      width: _listBorderWidth,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
                   child: ReorderableListView.builder(
                     padding: EdgeInsets.zero,
                     itemCount: tempTabs.length,

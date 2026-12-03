@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kifdamari/database/entity/tab_entity.dart';
+import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
+import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
+
+List<TabEntity> _tabs() => [
+      TabEntity(id: 1, title: 'タブA', tabOrder: 0),
+      TabEntity(id: 2, title: 'タブB', tabOrder: 1),
+      TabEntity(id: 3, title: 'タブC', tabOrder: 2),
+    ];
+
+void _setViewSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(400, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _pumpSortDialog(WidgetTester tester) async {
+  _setViewSize(tester);
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: SortTabsDialogContent(
+        currentTabs: _tabs(),
+        onRefresh: () {},
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpDeleteDialog(WidgetTester tester) async {
+  _setViewSize(tester);
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: DeleteTabsDialogContent(
+        tabs: _tabs(),
+        onRefresh: () {},
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// 「棋譜を編集」ダイアログの入力欄と同じ枠線か検証する。
+void _expectEditDialogBorder(WidgetTester tester, Key frameKey) {
+  final container = tester.widget<Container>(find.byKey(frameKey));
+  final decoration = container.decoration! as BoxDecoration;
+
+  expect(decoration.borderRadius, BorderRadius.circular(12));
+  final border = decoration.border! as Border;
+  expect(border.top.color, const Color(0xFFCCCCCC));
+  expect(border.top.width, 1.5);
+  expect(border.right.color, const Color(0xFFCCCCCC));
+  expect(border.right.width, 1.5);
+  expect(border.bottom.color, const Color(0xFFCCCCCC));
+  expect(border.bottom.width, 1.5);
+  expect(border.left.color, const Color(0xFFCCCCCC));
+  expect(border.left.width, 1.5);
+}
+
+void main() {
+  testWidgets('タブの並び替えダイアログのリストに枠が表示される', (tester) async {
+    await _pumpSortDialog(tester);
+
+    expect(find.byKey(const ValueKey('sort_tabs_list_frame')), findsOneWidget);
+    _expectEditDialogBorder(tester, const ValueKey('sort_tabs_list_frame'));
+  });
+
+  testWidgets('タブを削除ダイアログのリストに枠が表示される', (tester) async {
+    await _pumpDeleteDialog(tester);
+
+    expect(find.byKey(const ValueKey('delete_tabs_list_frame')), findsOneWidget);
+    _expectEditDialogBorder(tester, const ValueKey('delete_tabs_list_frame'));
+  });
+}
