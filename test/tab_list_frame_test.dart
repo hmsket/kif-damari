@@ -60,7 +60,32 @@ void _expectEditDialogBorder(WidgetTester tester, Key frameKey) {
   expect(border.left.width, 1.5);
 }
 
+/// ダイアログ本体（内側のパディングを含む領域）のサイズを取得する。
+Size _dialogContentSize(WidgetTester tester) {
+  final content = find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Padding &&
+          widget.padding == const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+    ),
+  );
+  expect(content, findsOneWidget);
+  return tester.getSize(content);
+}
+
 void main() {
+  testWidgets('タブを削除ダイアログの外形サイズがタブの並び替えダイアログと一致する', (tester) async {
+    await _pumpSortDialog(tester);
+    final sortSize = _dialogContentSize(tester);
+
+    await _pumpDeleteDialog(tester);
+    final deleteSize = _dialogContentSize(tester);
+
+    expect(deleteSize.width, sortSize.width);
+    expect(deleteSize.height, sortSize.height);
+  });
+
   testWidgets('タブの並び替えダイアログのリストに枠が表示される', (tester) async {
     await _pumpSortDialog(tester);
 

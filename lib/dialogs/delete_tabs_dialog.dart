@@ -105,10 +105,14 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
     widget.onRefresh();
   }
 
+  /// 「タブの並び替え」ダイアログのリスト領域と同じ高さ。
+  ///
+  /// ダイアログの外形サイズを並び替えダイアログにそろえるため、
+  /// 全選択行・余白・リストをまとめてこの高さに収める。
+  static const double _listAreaHeight = 380;
+
   @override
   Widget build(BuildContext context) {
-    final maxListHeight = MediaQuery.sizeOf(context).height * 0.5;
-
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28.0),
@@ -132,43 +136,42 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              Row(
-                key: const ValueKey('delete_all_tabs_row'),
-                children: [
-                  Checkbox(
-                    key: const ValueKey('delete_all_tabs_checkbox'),
-                    tristate: true,
-                    value: _allTabsSelectionValue,
-                    onChanged: (_) => _toggleAllTabs(),
-                  ),
-                  const Text(
-                    'すべて',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black87,
+              SizedBox(
+                height: _listAreaHeight,
+                child: Column(
+                  children: [
+                    Row(
+                      key: const ValueKey('delete_all_tabs_row'),
+                      children: [
+                        Checkbox(
+                          key: const ValueKey('delete_all_tabs_checkbox'),
+                          tristate: true,
+                          value: _allTabsSelectionValue,
+                          onChanged: (_) => _toggleAllTabs(),
+                        ),
+                        const Text(
+                          'すべて',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: maxListHeight),
-                child: Container(
-                  key: const ValueKey('delete_tabs_list_frame'),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(_listBorderRadius),
-                    border: Border.all(
-                      color: _listBorderColor,
-                      width: _listBorderWidth,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: Container(
+                        key: const ValueKey('delete_tabs_list_frame'),
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              BorderRadius.circular(_listBorderRadius),
+                          border: Border.all(
+                            color: _listBorderColor,
+                            width: _listBorderWidth,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
                         child: ListView.builder(
-                          shrinkWrap: true,
                           padding: EdgeInsets.zero,
                           itemCount: widget.tabs.length,
                           itemBuilder: (context, index) {
@@ -204,8 +207,8 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                           },
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 28),
