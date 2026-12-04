@@ -132,6 +132,25 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
+              Row(
+                key: const ValueKey('delete_all_tabs_row'),
+                children: [
+                  Checkbox(
+                    key: const ValueKey('delete_all_tabs_checkbox'),
+                    tristate: true,
+                    value: _allTabsSelectionValue,
+                    onChanged: (_) => _toggleAllTabs(),
+                  ),
+                  const Text(
+                    'すべて',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxListHeight),
                 child: Container(
@@ -149,31 +168,6 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          key: const ValueKey('delete_all_tabs_row'),
-                          color: _rowColorEven,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: ListTile(
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              leading: Checkbox(
-                                key: const ValueKey('delete_all_tabs_checkbox'),
-                                tristate: true,
-                                value: _allTabsSelectionValue,
-                                onChanged: (_) => _toggleAllTabs(),
-                              ),
-                              title: const Text(
-                                'すべて',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              onTap: _toggleAllTabs,
-                            ),
-                          ),
-                        ),
                         Flexible(
                           child: ListView.builder(
                             shrinkWrap: true,

@@ -116,6 +116,27 @@ void main() {
     _expectEditDialogBorder(tester, const ValueKey('delete_tabs_list_frame'));
   });
 
+  testWidgets('全選択チェックボックスがリストの枠の外側・上端の左上に表示される', (tester) async {
+    await _pumpDeleteDialog(tester);
+
+    final allCheckbox =
+        find.byKey(const ValueKey('delete_all_tabs_checkbox'));
+    final listFrame = find.byKey(const ValueKey('delete_tabs_list_frame'));
+
+    expect(allCheckbox, findsOneWidget);
+    expect(
+      find.descendant(of: listFrame, matching: allCheckbox),
+      findsNothing,
+    );
+
+    final checkboxRect = tester.getRect(allCheckbox);
+    final frameRect = tester.getRect(listFrame);
+
+    // リストの枠より上にあり、左上に寄っている。
+    expect(checkboxRect.bottom, lessThanOrEqualTo(frameRect.top));
+    expect(checkboxRect.left, lessThan(frameRect.center.dx));
+  });
+
   testWidgets('タブを削除ダイアログの行が枠と同じ角丸でクリップされる', (tester) async {
     await _pumpDeleteDialog(tester);
 
@@ -123,7 +144,7 @@ void main() {
       tester,
       const ValueKey('delete_tabs_list_frame'),
       const [
-        ValueKey('delete_all_tabs_row'),
+        ValueKey('delete_tab_row_1'),
         ValueKey('delete_tab_row_3'),
       ],
     );
