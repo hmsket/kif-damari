@@ -43,6 +43,37 @@ Future<void> _pumpDeleteDialog(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// 行（ゼブラ）が枠と同じ半径の角丸でクリップされているか検証する。
+///
+/// 先頭行と末尾行の両方が同じクリップの内側にあることで、枠の4角で
+/// 行の背景がはみ出さないことを確認する。
+void _expectRowsClippedWithFrameRadius(
+  WidgetTester tester,
+  Key frameKey,
+  List<Key> rowKeys,
+) {
+  final frame = tester.widget<Container>(find.byKey(frameKey));
+  final frameDecoration = frame.decoration! as BoxDecoration;
+  final frameRadius = frameDecoration.borderRadius! as BorderRadius;
+
+  for (final rowKey in rowKeys) {
+    final row = find.byKey(rowKey);
+    expect(row, findsOneWidget, reason: '$rowKey の行が見つからない');
+
+    final roundedClip = find.ancestor(
+      of: row,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is ClipRRect && widget.borderRadius == frameRadius,
+      ),
+    );
+    expect(
+      roundedClip,
+      findsWidgets,
+      reason: '$rowKey の行が枠と同じ角丸でクリップされていない',
+    );
+  }
+}
+
 /// 「棋譜を編集」ダイアログの入力欄と同じ枠線か検証する。
 void _expectEditDialogBorder(WidgetTester tester, Key frameKey) {
   final container = tester.widget<Container>(find.byKey(frameKey));
@@ -68,6 +99,16 @@ void main() {
     _expectEditDialogBorder(tester, const ValueKey('sort_tabs_list_frame'));
   });
 
+  testWidgets('タブの並び替えダイアログの行が枠と同じ角丸でクリップされる', (tester) async {
+    await _pumpSortDialog(tester);
+
+    _expectRowsClippedWithFrameRadius(
+      tester,
+      const ValueKey('sort_tabs_list_frame'),
+      const [ValueKey(1), ValueKey(3)],
+    );
+  });
+
   testWidgets('タブを削除ダイアログのリストに枠が表示される', (tester) async {
     await _pumpDeleteDialog(tester);
 
@@ -84,5 +125,18 @@ void main() {
     );
     expect(find.byKey(const ValueKey('delete_all_tabs_row')), findsNothing);
     expect(find.text('すべて'), findsNothing);
+  });
+
+  testWidgets('タブを削除ダイアログの行が枠と同じ角丸でクリップされる', (tester) async {
+    await _pumpDeleteDialog(tester);
+
+    _expectRowsClippedWithFrameRadius(
+      tester,
+      const ValueKey('delete_tabs_list_frame'),
+      const [
+        ValueKey('delete_tab_row_1'),
+        ValueKey('delete_tab_row_3'),
+      ],
+    );
   });
 }

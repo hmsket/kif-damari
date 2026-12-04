@@ -120,48 +120,51 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          itemCount: widget.tabs.length,
-                          itemBuilder: (context, index) {
-                            final tab = widget.tabs[index];
-                            final selected = _selectedTabIds.contains(tab.id);
-                            return Container(
-                              key: ValueKey('delete_tab_row_${tab.id}'),
-                              color:
-                                  index.isEven ? _rowColorEven : _rowColorOdd,
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: ListTile(
-                                  key: ValueKey('delete_tab_tile_${tab.id}'),
-                                  contentPadding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  leading: Checkbox(
-                                    key: ValueKey(
-                                        'delete_tab_checkbox_${tab.id}'),
-                                    value: selected,
-                                    onChanged: (_) => _toggleTab(tab),
-                                  ),
-                                  title: Text(
-                                    tab.title,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black87,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(_listBorderRadius),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            padding: EdgeInsets.zero,
+                            itemCount: widget.tabs.length,
+                            itemBuilder: (context, index) {
+                              final tab = widget.tabs[index];
+                              final selected = _selectedTabIds.contains(tab.id);
+                              return Container(
+                                key: ValueKey('delete_tab_row_${tab.id}'),
+                                color:
+                                    index.isEven ? _rowColorEven : _rowColorOdd,
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    key: ValueKey('delete_tab_tile_${tab.id}'),
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(horizontal: 8),
+                                    leading: Checkbox(
+                                      key: ValueKey(
+                                          'delete_tab_checkbox_${tab.id}'),
+                                      value: selected,
+                                      onChanged: (_) => _toggleTab(tab),
                                     ),
+                                    title: Text(
+                                      tab.title,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    onTap: () => _toggleTab(tab),
                                   ),
-                                  onTap: () => _toggleTab(tab),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
