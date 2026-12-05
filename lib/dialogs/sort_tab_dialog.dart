@@ -29,9 +29,12 @@ const Color _rowColorEven = Color(0xFFFAFAFA);
 const Color _rowColorOdd = Color(0xFFF0F0F0);
 
 /// 「棋譜を編集」ダイアログの入力欄に合わせた枠線。
+///
+/// リストの始まりと終わりだけを示すため、上下にのみ線を引く。
 const Color _listBorderColor = Color(0xFFCCCCCC);
 const double _listBorderWidth = 1.5;
-const double _listBorderRadius = 12.0;
+const BorderSide _listBorderSide =
+    BorderSide(color: _listBorderColor, width: _listBorderWidth);
 
 const double _listTileHorizontalPadding = 12.0;
 const double _handleIconPadding = 8.0;
@@ -86,81 +89,76 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                 height: 380,
                 child: Container(
                   key: const ValueKey('sort_tabs_list_frame'),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(_listBorderRadius),
-                    border: Border.all(
-                      color: _listBorderColor,
-                      width: _listBorderWidth,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      top: _listBorderSide,
+                      bottom: _listBorderSide,
                     ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(_listBorderRadius),
-                    child: ReorderableListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: tempTabs.length,
-                      buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
-                      proxyDecorator: (child, index, animation) {
-                        return Material(
-                          type: MaterialType.transparency,
-                          child: child,
-                        );
-                      },
-                      itemBuilder: (context, index) {
-                        final tab = tempTabs[index];
-                        return Container(
-                          key: ValueKey(tab.id),
-                          color: index.isEven ? _rowColorEven : _rowColorOdd,
-                          child: Stack(
-                            children: [
-                              ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: _listTileHorizontalPadding,
-                                ),
-                                title: Text(
-                                  tab.title,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                trailing: const Padding(
-                                  padding: EdgeInsets.all(_handleIconPadding),
-                                  child: Icon(
-                                    Icons.drag_handle,
-                                    color: Colors.grey,
-                                    size: _handleIconSize,
-                                  ),
+                  child: ReorderableListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemCount: tempTabs.length,
+                    buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
+                    proxyDecorator: (child, index, animation) {
+                      return Material(
+                        type: MaterialType.transparency,
+                        child: child,
+                      );
+                    },
+                    itemBuilder: (context, index) {
+                      final tab = tempTabs[index];
+                      return Container(
+                        key: ValueKey(tab.id),
+                        color: index.isEven ? _rowColorEven : _rowColorOdd,
+                        child: Stack(
+                          children: [
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: _listTileHorizontalPadding,
+                              ),
+                              title: Text(
+                                tab.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black87,
                                 ),
                               ),
-                              // ハンドルのタップ領域の左端からアイテム右端まで、
-                              // 全高をドラッグ開始領域にする。
-                              Positioned(
-                                top: 0,
-                                bottom: 0,
-                                right: 0,
-                                width: _handleDragRegionWidth,
-                                child: _SortHandleDragStartListener(
-                                  index: index,
-                                  child: const ColoredBox(
-                                    color: Colors.transparent,
-                                  ),
+                              trailing: const Padding(
+                                padding: EdgeInsets.all(_handleIconPadding),
+                                child: Icon(
+                                  Icons.drag_handle,
+                                  color: Colors.grey,
+                                  size: _handleIconSize,
                                 ),
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                      onReorder: (oldIndex, newIndex) {
-                        setState(() {
-                          if (oldIndex < newIndex) {
-                            newIndex -= 1;
-                          }
-                          final item = tempTabs.removeAt(oldIndex);
-                          tempTabs.insert(newIndex, item);
-                        });
-                      },
-                    ),
+                            ),
+                            // ハンドルのタップ領域の左端からアイテム右端まで、
+                            // 全高をドラッグ開始領域にする。
+                            Positioned(
+                              top: 0,
+                              bottom: 0,
+                              right: 0,
+                              width: _handleDragRegionWidth,
+                              child: _SortHandleDragStartListener(
+                                index: index,
+                                child: const ColoredBox(
+                                  color: Colors.transparent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    onReorder: (oldIndex, newIndex) {
+                      setState(() {
+                        if (oldIndex < newIndex) {
+                          newIndex -= 1;
+                        }
+                        final item = tempTabs.removeAt(oldIndex);
+                        tempTabs.insert(newIndex, item);
+                      });
+                    },
                   ),
                 ),
               ),
