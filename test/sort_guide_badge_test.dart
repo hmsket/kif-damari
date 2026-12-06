@@ -110,6 +110,7 @@ void main() {
     await _enterSortMode(tester);
 
     expect(find.byType(SortGuideBadge), findsOneWidget);
+    expect(find.text('棋譜を長押しして移動'), findsOneWidget);
     expect(find.text(SortGuideBadge.message), findsOneWidget);
 
     final badge = tester.widget<Container>(
