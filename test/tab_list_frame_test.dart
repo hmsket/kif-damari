@@ -43,9 +43,9 @@ Future<void> _pumpDeleteDialog(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 「棋譜を編集」ダイアログの入力欄に合わせた線が、リストの上下にのみ
-/// 引かれているか検証する。左右の線がないことも合わせて確認する。
-void _expectTopBottomBorderOnly(WidgetTester tester, Key frameKey) {
+/// 「棋譜を編集」ダイアログの入力欄に合わせた線が、リストの上にのみ
+/// 引かれているか検証する。下・左右の線がないことも合わせて確認する。
+void _expectTopBorderOnly(WidgetTester tester, Key frameKey) {
   final container = tester.widget<Container>(find.byKey(frameKey));
   final decoration = container.decoration! as BoxDecoration;
 
@@ -53,25 +53,24 @@ void _expectTopBottomBorderOnly(WidgetTester tester, Key frameKey) {
   final border = decoration.border! as Border;
   expect(border.top.color, const Color(0xFFCCCCCC));
   expect(border.top.width, 1.5);
-  expect(border.bottom.color, const Color(0xFFCCCCCC));
-  expect(border.bottom.width, 1.5);
+  expect(border.bottom, BorderSide.none);
   expect(border.left, BorderSide.none);
   expect(border.right, BorderSide.none);
 }
 
 void main() {
-  testWidgets('タブの並び替えダイアログのリストに上下だけの線が表示される', (tester) async {
+  testWidgets('タブの並び替えダイアログのリストに上だけの線が表示される', (tester) async {
     await _pumpSortDialog(tester);
 
     expect(find.byKey(const ValueKey('sort_tabs_list_frame')), findsOneWidget);
-    _expectTopBottomBorderOnly(tester, const ValueKey('sort_tabs_list_frame'));
+    _expectTopBorderOnly(tester, const ValueKey('sort_tabs_list_frame'));
   });
 
-  testWidgets('タブを削除ダイアログのリストに上下だけの線が表示される', (tester) async {
+  testWidgets('タブを削除ダイアログのリストに上だけの線が表示される', (tester) async {
     await _pumpDeleteDialog(tester);
 
     expect(find.byKey(const ValueKey('delete_tabs_list_frame')), findsOneWidget);
-    _expectTopBottomBorderOnly(
+    _expectTopBorderOnly(
       tester,
       const ValueKey('delete_tabs_list_frame'),
     );

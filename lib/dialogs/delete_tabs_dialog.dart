@@ -42,7 +42,7 @@ const Color _rowColorOdd = Color(0xFFF0F0F0);
 
 /// 「棋譜を編集」ダイアログの入力欄に合わせた枠線。
 ///
-/// リストの始まりと終わりだけを示すため、上下にのみ線を引く。
+/// リストの始まりだけを示すため、上にのみ線を引く。
 const Color _listBorderColor = Color(0xFFCCCCCC);
 const double _listBorderWidth = 1.5;
 const BorderSide _listBorderSide =
@@ -118,7 +118,6 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                   decoration: const BoxDecoration(
                     border: Border(
                       top: _listBorderSide,
-                      bottom: _listBorderSide,
                     ),
                   ),
                   child: Column(
