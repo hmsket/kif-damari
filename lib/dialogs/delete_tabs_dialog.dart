@@ -50,6 +50,13 @@ const BorderSide _listBorderSide =
 
 class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
   final Set<int> _selectedTabIds = {};
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   void _toggleTab(TabEntity tab) {
     final id = tab.id;
@@ -124,41 +131,50 @@ class _DeleteTabsDialogContentState extends State<DeleteTabsDialogContent> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          itemCount: widget.tabs.length,
-                          itemBuilder: (context, index) {
-                            final tab = widget.tabs[index];
-                            final selected = _selectedTabIds.contains(tab.id);
-                            return Container(
-                              key: ValueKey('delete_tab_row_${tab.id}'),
-                              color:
-                                  index.isEven ? _rowColorEven : _rowColorOdd,
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: ListTile(
-                                  key: ValueKey('delete_tab_tile_${tab.id}'),
-                                  contentPadding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  leading: Checkbox(
-                                    key: ValueKey(
-                                        'delete_tab_checkbox_${tab.id}'),
-                                    value: selected,
-                                    onChanged: (_) => _toggleTab(tab),
-                                  ),
-                                  title: Text(
-                                    tab.title,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black87,
+                        // スクロール中だけ細いバーを出し、止まると消す。
+                        child: Scrollbar(
+                          controller: _scrollController,
+                          thumbVisibility: false,
+                          thickness: 4.0,
+                          radius: const Radius.circular(2.0),
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            shrinkWrap: true,
+                            padding: EdgeInsets.zero,
+                            itemCount: widget.tabs.length,
+                            itemBuilder: (context, index) {
+                              final tab = widget.tabs[index];
+                              final selected =
+                                  _selectedTabIds.contains(tab.id);
+                              return Container(
+                                key: ValueKey('delete_tab_row_${tab.id}'),
+                                color:
+                                    index.isEven ? _rowColorEven : _rowColorOdd,
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    key: ValueKey('delete_tab_tile_${tab.id}'),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
+                                    leading: Checkbox(
+                                      key: ValueKey(
+                                          'delete_tab_checkbox_${tab.id}'),
+                                      value: selected,
+                                      onChanged: (_) => _toggleTab(tab),
                                     ),
+                                    title: Text(
+                                      tab.title,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    onTap: () => _toggleTab(tab),
                                   ),
-                                  onTap: () => _toggleTab(tab),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ],
