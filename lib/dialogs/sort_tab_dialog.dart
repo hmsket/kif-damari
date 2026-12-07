@@ -50,11 +50,18 @@ const double _handleDragRegionWidth = _handleIconPadding * 2 +
 
 class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
   late List<TabEntity> tempTabs;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     tempTabs = List.from(widget.currentTabs);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -94,70 +101,78 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
                       top: _listBorderSide,
                     ),
                   ),
-                  child: ReorderableListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: tempTabs.length,
-                    buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
-                    proxyDecorator: (child, index, animation) {
-                      return Material(
-                        type: MaterialType.transparency,
-                        child: child,
-                      );
-                    },
-                    itemBuilder: (context, index) {
-                      final tab = tempTabs[index];
-                      return Container(
-                        key: ValueKey(tab.id),
-                        color: index.isEven ? _rowColorEven : _rowColorOdd,
-                        child: Stack(
-                          children: [
-                            ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: _listTileHorizontalPadding,
-                              ),
-                              title: Text(
-                                tab.title,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black87,
+                  // スクロール中だけ細いバーを出し、止まると消す。
+                  child: Scrollbar(
+                    controller: _scrollController,
+                    thumbVisibility: false,
+                    thickness: 4.0,
+                    radius: const Radius.circular(2.0),
+                    child: ReorderableListView.builder(
+                      scrollController: _scrollController,
+                      padding: EdgeInsets.zero,
+                      itemCount: tempTabs.length,
+                      buildDefaultDragHandles: false, // デフォルトの長押し挙動を無効化
+                      proxyDecorator: (child, index, animation) {
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final tab = tempTabs[index];
+                        return Container(
+                          key: ValueKey(tab.id),
+                          color: index.isEven ? _rowColorEven : _rowColorOdd,
+                          child: Stack(
+                            children: [
+                              ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: _listTileHorizontalPadding,
+                                ),
+                                title: Text(
+                                  tab.title,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                trailing: const Padding(
+                                  padding: EdgeInsets.all(_handleIconPadding),
+                                  child: Icon(
+                                    Icons.drag_handle,
+                                    color: Colors.grey,
+                                    size: _handleIconSize,
+                                  ),
                                 ),
                               ),
-                              trailing: const Padding(
-                                padding: EdgeInsets.all(_handleIconPadding),
-                                child: Icon(
-                                  Icons.drag_handle,
-                                  color: Colors.grey,
-                                  size: _handleIconSize,
+                              // ハンドルのタップ領域の左端からアイテム右端まで、
+                              // 全高をドラッグ開始領域にする。
+                              Positioned(
+                                top: 0,
+                                bottom: 0,
+                                right: 0,
+                                width: _handleDragRegionWidth,
+                                child: _SortHandleDragStartListener(
+                                  index: index,
+                                  child: const ColoredBox(
+                                    color: Colors.transparent,
+                                  ),
                                 ),
                               ),
-                            ),
-                            // ハンドルのタップ領域の左端からアイテム右端まで、
-                            // 全高をドラッグ開始領域にする。
-                            Positioned(
-                              top: 0,
-                              bottom: 0,
-                              right: 0,
-                              width: _handleDragRegionWidth,
-                              child: _SortHandleDragStartListener(
-                                index: index,
-                                child: const ColoredBox(
-                                  color: Colors.transparent,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    onReorder: (oldIndex, newIndex) {
-                      setState(() {
-                        if (oldIndex < newIndex) {
-                          newIndex -= 1;
-                        }
-                        final item = tempTabs.removeAt(oldIndex);
-                        tempTabs.insert(newIndex, item);
-                      });
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                      onReorder: (oldIndex, newIndex) {
+                        setState(() {
+                          if (oldIndex < newIndex) {
+                            newIndex -= 1;
+                          }
+                          final item = tempTabs.removeAt(oldIndex);
+                          tempTabs.insert(newIndex, item);
+                        });
+                      },
+                    ),
                   ),
                 ),
               ),
