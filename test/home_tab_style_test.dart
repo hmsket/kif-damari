@@ -128,27 +128,36 @@ void main() {
     );
   });
 
-  testWidgets('タブ押下時のハイライトはピルと同じ角丸になる', (tester) async {
+  testWidgets('タブ押下時の波紋・ハイライト（影）を表示しない', (tester) async {
     await _pumpHomePage(tester);
 
-    final radius = BorderRadius.circular(18);
-    final beforePress = _tabInkWells(tester);
-    expect(beforePress, isNotEmpty);
-    for (final inkWell in beforePress) {
-      expect(inkWell.borderRadius, radius);
+    expect(_tabBar(tester).splashFactory, NoSplash.splashFactory);
+
+    void expectNoHighlight(Iterable<InkWell> inkWells) {
+      expect(inkWells, isNotEmpty);
+      for (final inkWell in inkWells) {
+        expect(inkWell.splashFactory, NoSplash.splashFactory);
+        for (final state in <WidgetState>{
+          WidgetState.pressed,
+          WidgetState.hovered,
+          WidgetState.focused,
+        }) {
+          expect(
+            inkWell.overlayColor?.resolve(<WidgetState>{state}),
+            Colors.transparent,
+          );
+        }
+      }
     }
 
-    // 押下中も同じ角丸のハイライトが使われる（四角い影にならない）。
+    expectNoHighlight(_tabInkWells(tester));
+
+    // 押下中も未選択タブに影・ハイライトが現れない。
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('タブB')),
     );
     await tester.pump();
-
-    final duringPress = _tabInkWells(tester);
-    expect(duringPress, isNotEmpty);
-    for (final inkWell in duringPress) {
-      expect(inkWell.borderRadius, radius);
-    }
+    expectNoHighlight(_tabInkWells(tester));
 
     await gesture.up();
     await tester.pumpAndSettle();
