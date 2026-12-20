@@ -76,10 +76,18 @@ void main() {
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.swap_vert)), findsNothing);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.delete)), findsNothing);
 
-    final addX = tester.getCenter(find.byIcon(Icons.add)).dx;
-    final searchX = tester.getCenter(find.byIcon(Icons.search)).dx;
-    final editX = tester.getCenter(find.byIcon(Icons.edit)).dx;
-    final moreX = tester.getCenter(find.byIcon(Icons.more_vert)).dx;
+    final addX = tester.getCenter(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.add)),
+    ).dx;
+    final searchX = tester.getCenter(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.search)),
+    ).dx;
+    final editX = tester.getCenter(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.edit)),
+    ).dx;
+    final moreX = tester.getCenter(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.more_vert)),
+    ).dx;
     expect(addX, lessThan(searchX));
     expect(searchX, lessThan(editX));
     expect(editX, lessThan(moreX));
