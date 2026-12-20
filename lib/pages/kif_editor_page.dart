@@ -43,11 +43,19 @@ class KifEditorPage extends StatefulWidget {
   final int initialMoveNumber;
   final List<int>? initialBranchPath;
 
+  /// 新規作成直後の画面かどうか。省略時は kifPath が空かどうかで判定する。
+  final bool? isNewlyCreated;
+
+  /// テストから差し替えられる棋譜 DAO。
+  final KifDao? kifDao;
+
   const KifEditorPage({
     super.key,
     required this.kifEntity,
     this.initialMoveNumber = 0,
     this.initialBranchPath,
+    this.isNewlyCreated,
+    this.kifDao,
   });
 
   @override
@@ -61,6 +69,8 @@ class _KifEditorPageState extends State<KifEditorPage> {
   bool _isReversed = false;
 
   late KifEntity _currentEntity;
+  late final bool _isNewlyCreated;
+  KifDao get _kifDao => widget.kifDao ?? KifDao();
 
   int? _selectedFile;
   int? _selectedRank;
@@ -107,6 +117,9 @@ class _KifEditorPageState extends State<KifEditorPage> {
   void initState() {
     super.initState();
     _currentEntity = widget.kifEntity;
+    final path = _currentEntity.kifPath;
+    _isNewlyCreated =
+        widget.isNewlyCreated ?? (path == null || path.isEmpty);
     _initKifData();
   }
 
@@ -1288,6 +1301,15 @@ class _KifEditorPageState extends State<KifEditorPage> {
           break;
       }
     }
+    final path = _currentEntity.kifPath;
+    if (_isNewlyCreated && _isSaved && (path == null || path.isEmpty)) {
+      try {
+        await _kifDao.deleteKif(_currentEntity.tabId, _currentEntity.kifId);
+      } catch (e) {
+        debugPrint("空の棋譜カードの削除に失敗しました: $e");
+      }
+      if (!mounted) return;
+    }
     if (!mounted) return;
     Navigator.of(context).pop(_currentEntity);
   }
@@ -1972,7 +1994,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
         color: _currentEntity.color,
         pendingTreeUri: saveResult.pendingTreeUri,
       );
-      await KifDao().updateKif(updatedKif);
+      await _kifDao.updateKif(updatedKif);
 
       // 棋譜コメント（.kif）と一緒に局面メモ（DB）も保存する。
       await _savePositionMemos(memosByNode);

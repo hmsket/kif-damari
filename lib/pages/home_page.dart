@@ -643,6 +643,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       MaterialPageRoute(
         builder: (context) => KifEditorPage(
           kifEntity: createdKif,
+          isNewlyCreated: true,
+          kifDao: dao,
         ),
       ),
     ).then((_) {
