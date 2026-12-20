@@ -59,7 +59,9 @@ void main() {
       isNot(true),
     );
 
-    await tester.tapAt(const Offset(200, 500));
+    await tester.runAsync(() async {
+      await tester.tapAt(const Offset(200, 200));
+    });
     await tester.pumpAndSettle();
 
     expect(find.byKey(boardHintKey), findsNothing);
@@ -73,10 +75,12 @@ void main() {
   });
 
   testWidgets('表示済みなら二回目以降はヒントを表示しない', (tester) async {
-    await Hive.box<dynamic>('settings_box').put(
-      'viewerGestureHintShown',
-      true,
-    );
+    await tester.runAsync(() async {
+      await Hive.box<dynamic>('settings_box').put(
+        'viewerGestureHintShown',
+        true,
+      );
+    });
 
     await _pumpViewer(tester);
 
