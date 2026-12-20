@@ -30,6 +30,7 @@ import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
+import 'package:kifdamari/widgets/kif_search_result_item.dart';
 import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
@@ -87,6 +88,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   final List<String> _incomingKifUris = [];
   bool _isProcessingIncomingKif = false;
+
+  bool _isSearching = false;
+  String _searchQuery = '';
+  List<KifEntity>? _searchKifs;
+  Map<int, String> _searchTabTitles = const {};
+  int _searchRequestId = 0;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -181,6 +190,115 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _loadTabs() {
     _tabsFuture = _tabDao.getAllTabs();
+  }
+
+  void _startSearch() {
+    _syncTabIndex();
+    _searchController.clear();
+    final requestId = ++_searchRequestId;
+    setState(() {
+      _isSearching = true;
+      _searchQuery = '';
+      _searchKifs = null;
+      _searchTabTitles = const {};
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isSearching) {
+        _searchFocusNode.requestFocus();
+      }
+    });
+    _loadSearchData(requestId);
+  }
+
+  Future<void> _loadSearchData(int requestId) async {
+    try {
+      final tabs = await _tabDao.getAllTabs();
+      List<KifEntity> kifs;
+      try {
+        kifs = await _kifDao.getAllKifs();
+      } catch (_) {
+        // タブごとの取得しか提供しない DAO でも検索できるようにする。
+        kifs = [];
+        for (final tab in tabs) {
+          final tabId = tab.id;
+          if (tabId == null) continue;
+          kifs.addAll(await _kifDao.getKifsByTab(tabId));
+        }
+      }
+      if (!mounted || requestId != _searchRequestId) return;
+      setState(() {
+        _searchTabTitles = {
+          for (final tab in tabs)
+            if (tab.id != null) tab.id!: tab.title,
+        };
+        _searchKifs = kifs;
+      });
+    } catch (e) {
+      debugPrint('棋譜検索の読み込みエラー: $e');
+    }
+  }
+
+  void _closeSearch() {
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    ++_searchRequestId;
+    setState(() {
+      _isSearching = false;
+      _searchQuery = '';
+      _searchKifs = null;
+      _searchTabTitles = const {};
+    });
+  }
+
+  List<KifEntity> _filteredSearchKifs() {
+    final kifs = _searchKifs;
+    if (kifs == null) return const [];
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+    return kifs.where((kif) {
+      final title = kif.title.toLowerCase();
+      final detail = (kif.detail ?? '').toLowerCase();
+      final tabTitle = (_searchTabTitles[kif.tabId] ?? '').toLowerCase();
+      final pending = kif.isPendingSend ? '送信待ち'.toLowerCase() : '';
+      return title.contains(query) ||
+          detail.contains(query) ||
+          tabTitle.contains(query) ||
+          pending.contains(query);
+    }).toList();
+  }
+
+  Future<void> _openSearchResult(KifEntity kif) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => KifViewerPage(kifEntity: kif),
+      ),
+    );
+    if (!mounted) return;
+    _refresh();
+    if (_isSearching) {
+      _loadSearchData(_searchRequestId);
+    }
+  }
+
+  Widget _buildSearchResults() {
+    final results = _filteredSearchKifs();
+    if (results.isEmpty) {
+      return const SizedBox.expand();
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.only(top: 4, bottom: 12),
+      itemCount: results.length,
+      itemBuilder: (context, index) {
+        final kif = results[index];
+        return KifSearchResultItem(
+          key: ValueKey('search_${kif.id}'),
+          kif: kif,
+          tabTitle: _searchTabTitles[kif.tabId] ?? '',
+          onTap: () => _openSearchResult(kif),
+        );
+      },
+    );
   }
 
   void _syncTabIndex() {
@@ -656,6 +774,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   void dispose() {
     BackupService.restoreRevision.removeListener(_onRestoreCompleted);
     _cancelEdgeTimer();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     _tabController?.dispose();
     super.dispose();
   }
@@ -703,11 +823,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             : null;
 
         return PopScope(
-          // 編集・並び替え・削除モードでは戻る操作で画面を閉じず、
-          // 通常モードに戻す。
-          canPop: _currentMode == AppMode.normal,
+          // 検索中は戻る操作で検索を閉じる。編集・並び替え・削除モードでは
+          // 戻る操作で画面を閉じず、通常モードに戻す。
+          canPop: _currentMode == AppMode.normal && !_isSearching,
           onPopInvokedWithResult: (bool didPop, dynamic result) {
             if (didPop) return;
+            if (_isSearching) {
+              _closeSearch();
+              return;
+            }
             if (_currentMode != AppMode.normal) {
               _updateMode(AppMode.normal);
             }
@@ -722,15 +846,42 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             scrolledUnderElevation: 0,
             // スクロール時の tint で背景色が変わらないようにする。
             surfaceTintColor: Colors.transparent,
-            title: Row(
-              children: [
-                if (_currentMode != AppMode.normal) ...[
-                  ModeBadge(mode: _currentMode),
-                ],
-              ],
-            ),
+            automaticallyImplyLeading: !_isSearching,
+            title: _isSearching
+                ? TextField(
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value;
+                      });
+                    },
+                    decoration: const InputDecoration(
+                      hintText: '棋譜を検索',
+                      border: InputBorder.none,
+                      isDense: true,
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      prefixIconConstraints:
+                          BoxConstraints(minWidth: 32, minHeight: 32),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      if (_currentMode != AppMode.normal) ...[
+                        ModeBadge(mode: _currentMode),
+                      ],
+                    ],
+                  ),
             actions: <Widget>[
-                if (_currentMode != AppMode.normal) ...[
+                if (_isSearching) ...[
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: '検索を閉じる',
+                    onPressed: _closeSearch,
+                  ),
+                ] else if (_currentMode != AppMode.normal) ...[
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -799,6 +950,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         child: const Text('棋譜を追加'),
                       ),
                   ],
+                ),
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  tooltip: '検索',
+                  onPressed: _startSearch,
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit),
@@ -984,7 +1140,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               // 左右には余分な領域を確保しない。
               alignment: Alignment.bottomCenter,
               children: [
-                tabs.isEmpty
+                Offstage(
+                  offstage: _isSearching,
+                  child: tabs.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 40.0),
@@ -1033,6 +1191,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 .map((t) => _buildKifList(t, tabs))
                                 .toList(),
                           ),
+                ),
+                if (_isSearching)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: const Color(0XFFF1F1F5),
+                      child: _buildSearchResults(),
+                    ),
+                  ),
                 if (_currentMode == AppMode.sort)
                   IgnorePointer(
                     child: Padding(
