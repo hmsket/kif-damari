@@ -61,7 +61,9 @@ void main() {
     final pasteCenter = tester.getCenter(find.byIcon(Icons.content_paste));
     final saveCenter = tester.getCenter(find.byIcon(Icons.save));
 
-    await tester.tap(find.text('保存済み'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('保存済み'));
+    });
     await tester.pump();
 
     expect(find.text('ファイル'), findsNothing);
