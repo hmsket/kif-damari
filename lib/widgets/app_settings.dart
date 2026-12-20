@@ -34,6 +34,7 @@ class AppSettings {
     'homeHeaderShowSort': false,
     'homeHeaderShowDelete': false,
     'showAdvancedFeatures': false,
+    'editorHeaderHintShown': false,
   };
 
   ValueListenable<dynamic> get listenable => _box?.listenable() ?? _fallbackRevision;

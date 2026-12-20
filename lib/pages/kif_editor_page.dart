@@ -113,9 +113,14 @@ class _KifEditorPageState extends State<KifEditorPage> {
   GameNode? _lastCommentNode;
   double _commentSwipeDx = 0.0;
 
+  late final AppSettings _settings;
+  bool _showHeaderHint = false;
+
   @override
   void initState() {
     super.initState();
+    _settings = AppSettings();
+    _showHeaderHint = !_settings.get<bool>('editorHeaderHintShown');
     _currentEntity = widget.kifEntity;
     final path = _currentEntity.kifPath;
     _isNewlyCreated =
@@ -1314,6 +1319,54 @@ class _KifEditorPageState extends State<KifEditorPage> {
     Navigator.of(context).pop(_currentEntity);
   }
 
+  void _dismissHeaderHint() {
+    if (!_showHeaderHint) return;
+    setState(() {
+      _showHeaderHint = false;
+    });
+    unawaited(_settings.set('editorHeaderHintShown', true));
+  }
+
+  Widget _buildHeaderAction({
+    required IconData icon,
+    required String tooltip,
+    required String hintLabel,
+    required VoidCallback? onPressed,
+  }) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        IconButton(
+          icon: Icon(icon),
+          tooltip: tooltip,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.all(4),
+          onPressed: onPressed,
+        ),
+        if (_showHeaderHint)
+          Positioned(
+            left: -4,
+            right: -4,
+            top: 34,
+            child: IgnorePointer(
+              child: Text(
+                hintLabel,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                softWrap: false,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 9,
+                  height: 1.0,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading || kifTree == null) {
@@ -1340,13 +1393,16 @@ class _KifEditorPageState extends State<KifEditorPage> {
     final Offset? dragOverlayLocal =
         isDragging ? _localPositionFromGlobal(_dragGlobalPosition, _dragOverlayKey) : null;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (bool didPop, dynamic result) async {
-        if (didPop) return;
-        _handleBackNavigation();
-      },
-      child: Scaffold(
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _dismissHeaderHint(),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (bool didPop, dynamic result) async {
+          if (didPop) return;
+          _handleBackNavigation();
+        },
+        child: Scaffold(
         resizeToAvoidBottomInset: false,
         appBar: AppBar(
           leading: IconButton(
@@ -1389,26 +1445,23 @@ class _KifEditorPageState extends State<KifEditorPage> {
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.folder_open),
+                    _buildHeaderAction(
+                      icon: Icons.folder_open,
                       tooltip: '棋譜ファイルを開く',
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.all(4),
+                      hintLabel: 'ファイル',
                       onPressed: _openLocalFile,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.content_paste),
+                    _buildHeaderAction(
+                      icon: Icons.content_paste,
                       tooltip: 'クリップボードから貼り付け',
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.all(4),
+                      hintLabel: '貼り付け',
                       onPressed: _pasteFromClipboard,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.save),
+                    _buildHeaderAction(
+                      icon: Icons.save,
                       tooltip: '保存',
-                       visualDensity: VisualDensity.compact,
-                       padding: const EdgeInsets.all(4),
-                       onPressed: _isSaving ? null : _saveKifData,
+                      hintLabel: '保存',
+                      onPressed: _isSaving ? null : _saveKifData,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -1589,6 +1642,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
