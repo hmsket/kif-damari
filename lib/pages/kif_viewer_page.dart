@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:collection';
 import 'dart:io';
@@ -60,6 +61,7 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
   late KifEntity _currentKifEntity;
 
   bool _isSidebarOpen = false;
+  bool _showGestureHint = false;
 
   bool _isLeftSidebarOpen = false;
 
@@ -81,7 +83,16 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
   void initState() {
     super.initState();
     _currentKifEntity = widget.kifEntity;
+    _showGestureHint = !AppSettings().viewerGestureHintShown;
     _initKifData();
+  }
+
+  void _dismissGestureHint() {
+    if (!_showGestureHint) return;
+    setState(() {
+      _showGestureHint = false;
+    });
+    unawaited(AppSettings().markViewerGestureHintShown());
   }
 
   @override
@@ -417,7 +428,9 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
         }
       },
       child: Scaffold(
-        body: Stack(
+        body: Listener(
+          onPointerDown: (_) => _dismissGestureHint(),
+          child: Stack(
           children: [
           SafeArea(
             child: Column(
@@ -453,6 +466,12 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                             isReversed: _isReversed,
                           ),
                         ),
+                        if (_showGestureHint)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Center(child: _buildBoardGestureHint()),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -481,6 +500,15 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                               child: Center(
                                 child: _buildLargeOverlayDial(),
                               ),
+                            ),
+                          ),
+                        if (_showGestureHint)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 12,
+                            child: IgnorePointer(
+                              child: Center(child: _buildDragGestureHint()),
                             ),
                           ),
                       ],
@@ -604,6 +632,47 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
             ),
           ),
           ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBoardGestureHint() {
+    return Container(
+      key: const ValueKey('viewerBoardGestureHint'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.85),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Text(
+        '右タップで進む／左タップで戻る',
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 12,
+          color: Color(0xFF6B7280),
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDragGestureHint() {
+    return Container(
+      key: const ValueKey('viewerDragGestureHint'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.85),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Text(
+        'ドラッグで移動',
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 11,
+          color: Color(0xFF6B7280),
+          height: 1.2,
         ),
       ),
     );

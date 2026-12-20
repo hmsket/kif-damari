@@ -34,6 +34,7 @@ class AppSettings {
     'homeHeaderShowSort': false,
     'homeHeaderShowDelete': false,
     'showAdvancedFeatures': false,
+    'viewerGestureHintShown': false,
   };
 
   ValueListenable<dynamic> get listenable => _box?.listenable() ?? _fallbackRevision;
@@ -62,4 +63,9 @@ class AppSettings {
   bool get showHomeHeaderSort => get<bool>('homeHeaderShowSort');
 
   bool get showHomeHeaderDelete => get<bool>('homeHeaderShowDelete');
+
+  bool get viewerGestureHintShown => get<bool>('viewerGestureHintShown');
+
+  Future<void> markViewerGestureHintShown() =>
+      set('viewerGestureHintShown', true);
 }
