@@ -120,9 +120,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SettingPage()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('home_header_sort_switch')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('home_header_sort_switch')));
+    });
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home_header_delete_switch')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('home_header_delete_switch')));
+    });
     await tester.pumpAndSettle();
 
     expect(AppSettings().showHomeHeaderSort, isTrue);
@@ -136,8 +140,10 @@ void main() {
   });
 
   testWidgets('3つともONのときは⋮自体を表示しない', (tester) async {
-    await AppSettings().set('homeHeaderShowSort', true);
-    await AppSettings().set('homeHeaderShowDelete', true);
+    await tester.runAsync(() async {
+      await AppSettings().set('homeHeaderShowSort', true);
+      await AppSettings().set('homeHeaderShowDelete', true);
+    });
     await _pumpHomePage(tester);
 
     expect(find.byIcon(Icons.edit), findsOneWidget);
