@@ -1368,6 +1368,13 @@ class _KifEditorPageState extends State<KifEditorPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
+                      icon: const Icon(Icons.folder_open),
+                      tooltip: '棋譜ファイルを開く',
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.all(4),
+                      onPressed: _openLocalFile,
+                    ),
+                    IconButton(
                       icon: const Icon(Icons.content_paste),
                       tooltip: 'クリップボードから貼り付け',
                       visualDensity: VisualDensity.compact,
