@@ -83,7 +83,9 @@ void main() {
   testWidgets('並び替えモードでは棋譜0件のタブに「棋譜を追加する」を表示しない', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();
@@ -95,7 +97,9 @@ void main() {
   testWidgets('削除モードでは棋譜0件のタブに「棋譜を追加する」を表示しない', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を削除する'));
     await tester.pumpAndSettle();

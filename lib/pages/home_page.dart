@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kifdamari/database/dao/kif_dao.dart';
@@ -18,6 +19,7 @@ import 'package:kifdamari/widgets/circular_icon_background.dart';
 import 'package:kifdamari/widgets/constants.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
+import 'package:kifdamari/widgets/home_header_more_menu.dart';
 import 'package:kifdamari/widgets/kif_colors.dart';
 import 'package:kifdamari/widgets/mode_badge.dart';
 import 'package:kifdamari/widgets/sort_guide_badge.dart';
@@ -61,6 +63,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   KifDao get _kifDao => widget.kifDao ?? KifDao();
 
   late Future<List<TabEntity>> _tabsFuture;
+  late final AppSettings _settings;
+  late final ValueListenable<dynamic> _settingsListenable;
   AppMode _currentMode = AppMode.normal;
   TabController? _tabController; 
   int _currentTabIndex = 0;
@@ -100,10 +104,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _settings = AppSettings();
+    _settingsListenable = _settings.listenable;
+    _settingsListenable.addListener(_onSettingsChanged);
     _loadTabs();
     _sendPendingKifs();
     IncomingKifService.listen(_enqueueIncomingKifUri);
     BackupService.restoreRevision.addListener(_onRestoreCompleted);
+  }
+
+  void _onSettingsChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   /// バックアップからの復元でDBが置き換わった際に、画面を丸ごと読み直す。
@@ -772,6 +784,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _settingsListenable.removeListener(_onSettingsChanged);
     BackupService.restoreRevision.removeListener(_onRestoreCompleted);
     _cancelEdgeTimer();
     _searchController.dispose();
@@ -956,78 +969,100 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   tooltip: '検索',
                   onPressed: _startSearch,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  tooltip: '編集',
-                  onPressed: tabs.isNotEmpty 
-                      ? () => _updateMode(AppMode.edit) 
-                      : null,
-                ),
-                MenuAnchor(
-                  style: AppPopupMenuStyle.menuStyle,
-                  builder: (BuildContext context, MenuController controller, Widget? child) {
-                    return IconButton(
-                      icon: const Icon(Icons.swap_vert),
-                      tooltip: '並び替え',
-                      onPressed: tabs.isNotEmpty
-                          ? () {
-                              if (controller.isOpen) {
-                                controller.close();
-                              } else {
-                                controller.open();
+                if (_settings.showHomeHeaderEdit)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: '編集',
+                    onPressed: tabs.isNotEmpty
+                        ? () => _updateMode(AppMode.edit)
+                        : null,
+                  ),
+                if (_settings.showHomeHeaderSort)
+                  MenuAnchor(
+                    style: AppPopupMenuStyle.menuStyle,
+                    builder: (BuildContext context, MenuController controller, Widget? child) {
+                      return IconButton(
+                        icon: const Icon(Icons.swap_vert),
+                        tooltip: '並び替え',
+                        onPressed: tabs.isNotEmpty
+                            ? () {
+                                if (controller.isOpen) {
+                                  controller.close();
+                                } else {
+                                  controller.open();
+                                }
                               }
-                            }
-                          : null,
-                    );
-                  },
-                  menuChildren: [
-                    MenuItemButton(
-                      style: AppPopupMenuStyle.itemStyle,
-                      onPressed: () => showSortTabsDialog(context, tabs, _refresh),
-                      child: const Text('タブを並び替え'),
-                    ),
-                    MenuItemButton(
-                      style: AppPopupMenuStyle.itemStyle,
-                      onPressed: () => _updateMode(AppMode.sort),
-                      child: const Text('棋譜を並び替え'),
-                    ),
-                  ],
-                ),
-                MenuAnchor(
-                  style: AppPopupMenuStyle.menuStyle,
-                  builder: (BuildContext context, MenuController controller, Widget? child) {
-                    return IconButton(
-                      icon: const Icon(Icons.delete),
-                      tooltip: '削除',
-                      onPressed: tabs.isNotEmpty
-                          ? () {
-                              if (controller.isOpen) {
-                                controller.close();
-                              } else {
-                                controller.open();
-                              }
-                            }
-                          : null,
-                    );
-                  },
-                  menuChildren: [
-                    MenuItemButton(
-                      style: AppPopupMenuStyle.itemStyle,
-                      onPressed: () => showDeleteTabsDialog(
-                        context,
-                        tabs,
-                        _refresh,
-                        tabDao: widget.tabDao,
+                            : null,
+                      );
+                    },
+                    menuChildren: [
+                      MenuItemButton(
+                        style: AppPopupMenuStyle.itemStyle,
+                        onPressed: () => showSortTabsDialog(context, tabs, _refresh),
+                        child: const Text('タブを並び替え'),
                       ),
-                      child: const Text('タブを削除する'),
+                      MenuItemButton(
+                        style: AppPopupMenuStyle.itemStyle,
+                        onPressed: () => _updateMode(AppMode.sort),
+                        child: const Text('棋譜を並び替え'),
+                      ),
+                    ],
+                  ),
+                if (_settings.showHomeHeaderDelete)
+                  MenuAnchor(
+                    style: AppPopupMenuStyle.menuStyle,
+                    builder: (BuildContext context, MenuController controller, Widget? child) {
+                      return IconButton(
+                        icon: const Icon(Icons.delete),
+                        tooltip: '削除',
+                        onPressed: tabs.isNotEmpty
+                            ? () {
+                                if (controller.isOpen) {
+                                  controller.close();
+                                } else {
+                                  controller.open();
+                                }
+                              }
+                            : null,
+                      );
+                    },
+                    menuChildren: [
+                      MenuItemButton(
+                        style: AppPopupMenuStyle.itemStyle,
+                        onPressed: () => showDeleteTabsDialog(
+                          context,
+                          tabs,
+                          _refresh,
+                          tabDao: widget.tabDao,
+                        ),
+                        child: const Text('タブを削除する'),
+                      ),
+                      MenuItemButton(
+                        style: AppPopupMenuStyle.itemStyle,
+                        onPressed: () => _updateMode(AppMode.delete),
+                        child: const Text('棋譜を削除する'),
+                      ),
+                    ],
+                  ),
+                if (!_settings.showHomeHeaderEdit ||
+                    !_settings.showHomeHeaderSort ||
+                    !_settings.showHomeHeaderDelete)
+                  HomeHeaderMoreMenu(
+                    showEditInHeader: _settings.showHomeHeaderEdit,
+                    showSortInHeader: _settings.showHomeHeaderSort,
+                    showDeleteInHeader: _settings.showHomeHeaderDelete,
+                    enabled: tabs.isNotEmpty,
+                    onEdit: () => _updateMode(AppMode.edit),
+                    onSortTabs: () => showSortTabsDialog(context, tabs, _refresh),
+                    onSortKifs: () => _updateMode(AppMode.sort),
+                    onDeleteTabs: () => showDeleteTabsDialog(
+                      context,
+                      tabs,
+                      _refresh,
+                      tabDao: widget.tabDao,
                     ),
-                    MenuItemButton(
-                      style: AppPopupMenuStyle.itemStyle,
-                      onPressed: () => _updateMode(AppMode.delete),
-                      child: const Text('棋譜を削除する'),
-                    ),
-                  ],
-                ),
+                    onDeleteKifs: () => _updateMode(AppMode.delete),
+                  ),
               ]
             ],
             bottom: tabs.isEmpty
