@@ -106,7 +106,9 @@ Future<void> _pumpHomePage(
 }
 
 Future<void> _enterDeleteMode(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.delete));
+  await tester.tap(find.byIcon(Icons.more_vert));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('削除'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('棋譜を削除する'));
   await tester.pumpAndSettle();
@@ -144,7 +146,9 @@ void main() {
       _FakeKifDao(_kifs()),
     );
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
 
     expect(find.text('タブを削除する'), findsOneWidget);
@@ -303,7 +307,9 @@ void main() {
       _FakeKifDao(_kifs()),
     );
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('タブを削除する'));
     await tester.pumpAndSettle();
@@ -368,7 +374,9 @@ void main() {
     final kifDao = _FakeKifDao(kifsByTab);
     await _pumpHomePage(tester, tabDao, kifDao);
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('タブを削除する'));
     await tester.pumpAndSettle();

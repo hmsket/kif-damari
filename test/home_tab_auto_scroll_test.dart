@@ -111,7 +111,9 @@ void main() {
 
     final offsetBeforeMode = _tabBarScrollOffset(tester);
 
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を削除する'));
     await tester.pumpAndSettle();
@@ -135,7 +137,9 @@ void main() {
     await _pumpHomePage(tester);
     await _selectRightmostTab(tester);
 
-    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();

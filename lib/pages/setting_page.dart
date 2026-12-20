@@ -4,6 +4,7 @@ import 'package:kifdamari/settings/default_color_setting.dart';
 import 'package:kifdamari/settings/default_save_location_setting.dart';
 import 'package:kifdamari/settings/dial_degrees_per_move_setting.dart';
 import 'package:kifdamari/settings/font_size_setting.dart';
+import 'package:kifdamari/settings/home_header_setting.dart';
 import 'package:kifdamari/settings/home_view_mode_setting.dart';
 import 'package:kifdamari/settings/kif_reward_setting.dart';
 import 'package:kifdamari/settings/kif_template_setting.dart';
@@ -34,7 +35,9 @@ class SettingPage extends StatelessWidget {
               padding: const EdgeInsets.all(16.0),
               children: [
                 _buildSectionTitle('ホーム画面'),
-                
+
+                HomeHeaderSetting(settings: settings),
+
                 KifRewardSetting(settings: settings),
 
                 ThumbnailSizeSetting(settings: settings),

@@ -1,0 +1,154 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:kifdamari/database/dao/kif_dao.dart';
+import 'package:kifdamari/database/dao/tab_dao.dart';
+import 'package:kifdamari/database/entity/kif_entity.dart';
+import 'package:kifdamari/database/entity/tab_entity.dart';
+import 'package:kifdamari/pages/home_page.dart';
+import 'package:kifdamari/pages/setting_page.dart';
+import 'package:kifdamari/widgets/app_settings.dart';
+
+class _FakeTabDao extends TabDao {
+  @override
+  Future<List<TabEntity>> getAllTabs() async => [
+        TabEntity(id: 1, title: 'タブA', tabOrder: 0),
+      ];
+}
+
+class _FakeKifDao extends KifDao {
+  @override
+  Future<List<KifEntity>> getKifsByTab(int tabId) async => [];
+
+  @override
+  Future<void> updateAllKifOrders(List<KifEntity> kifs) async {}
+}
+
+Future<void> _pumpHomePage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(MaterialApp(
+    home: HomePage(
+      tabDao: _FakeTabDao(),
+      kifDao: _FakeKifDao(),
+      useGoogleFonts: false,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late Directory hiveDir;
+
+  setUpAll(() async {
+    hiveDir = Directory.systemTemp.createTempSync('kifdamari_header_test');
+    Hive.init(hiveDir.path);
+    await Hive.openBox('settings_box');
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    if (hiveDir.existsSync()) {
+      hiveDir.deleteSync(recursive: true);
+    }
+  });
+
+  setUp(() async {
+    await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
+    await AppSettings().set('homeHeaderShowSort', false);
+    await AppSettings().set('homeHeaderShowDelete', false);
+  });
+
+  testWidgets('初期状態ではヘッダーが5アイコン以内で、並び替えと削除は⋮の中', (tester) async {
+    await _pumpHomePage(tester);
+
+    final appBar = find.byType(AppBar);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.add)), findsOneWidget);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.search)), findsOneWidget);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.edit)), findsOneWidget);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.more_vert)), findsOneWidget);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.swap_vert)), findsNothing);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.delete)), findsNothing);
+
+    final addX = tester.getCenter(find.byIcon(Icons.add)).dx;
+    final searchX = tester.getCenter(find.byIcon(Icons.search)).dx;
+    final editX = tester.getCenter(find.byIcon(Icons.edit)).dx;
+    final moreX = tester.getCenter(find.byIcon(Icons.more_vert)).dx;
+    expect(addX, lessThan(searchX));
+    expect(searchX, lessThan(editX));
+    expect(editX, lessThan(moreX));
+  });
+
+  testWidgets('⋮の並び替え・削除はその場で子項目が展開する', (tester) async {
+    await _pumpHomePage(tester);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('編集'), findsNothing);
+    expect(find.text('並び替え'), findsOneWidget);
+    expect(find.text('削除'), findsOneWidget);
+    expect(find.text('棋譜を並び替え'), findsNothing);
+
+    await tester.tap(find.text('並び替え'));
+    await tester.pumpAndSettle();
+    expect(find.text('タブを並び替え'), findsOneWidget);
+    expect(find.text('棋譜を並び替え'), findsOneWidget);
+
+    await tester.tap(find.text('削除'));
+    await tester.pumpAndSettle();
+    expect(find.text('タブを削除する'), findsOneWidget);
+    expect(find.text('棋譜を削除する'), findsOneWidget);
+
+    await tester.tap(find.text('棋譜を削除する'));
+    await tester.pumpAndSettle();
+    expect(find.text('削除モード'), findsOneWidget);
+  });
+
+  testWidgets('設定画面のスイッチが即時反映され、再起動後も保持される', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: SettingPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home_header_sort_switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home_header_delete_switch')));
+    await tester.pumpAndSettle();
+
+    expect(AppSettings().showHomeHeaderSort, isTrue);
+    expect(AppSettings().showHomeHeaderDelete, isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpHomePage(tester);
+
+    expect(find.byIcon(Icons.swap_vert), findsOneWidget);
+    expect(find.byIcon(Icons.delete), findsOneWidget);
+  });
+
+  testWidgets('3つともONのときは⋮自体を表示しない', (tester) async {
+    await AppSettings().set('homeHeaderShowSort', true);
+    await AppSettings().set('homeHeaderShowDelete', true);
+    await _pumpHomePage(tester);
+
+    expect(find.byIcon(Icons.edit), findsOneWidget);
+    expect(find.byIcon(Icons.swap_vert), findsOneWidget);
+    expect(find.byIcon(Icons.delete), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+
+    final editX = tester.getCenter(find.byIcon(Icons.edit)).dx;
+    final sortX = tester.getCenter(find.byIcon(Icons.swap_vert)).dx;
+    final deleteX = tester.getCenter(find.byIcon(Icons.delete)).dx;
+    expect(editX, lessThan(sortX));
+    expect(sortX, lessThan(deleteX));
+  });
+}

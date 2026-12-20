@@ -30,6 +30,9 @@ class AppSettings {
     'kifDetail': '棋戦：{棋戦}\n戦型：{戦型}\n日時：{日時}',
     'defaultSaveTreeUri': '',
     'homeViewMode': 'grid',
+    'homeHeaderShowEdit': true,
+    'homeHeaderShowSort': false,
+    'homeHeaderShowDelete': false,
     'showAdvancedFeatures': false,
   };
 
@@ -53,4 +56,10 @@ class AppSettings {
   }
 
   bool get showAdvancedFeatures => get<bool>('showAdvancedFeatures') ?? false;
+
+  bool get showHomeHeaderEdit => get<bool>('homeHeaderShowEdit');
+
+  bool get showHomeHeaderSort => get<bool>('homeHeaderShowSort');
+
+  bool get showHomeHeaderDelete => get<bool>('homeHeaderShowDelete');
 }

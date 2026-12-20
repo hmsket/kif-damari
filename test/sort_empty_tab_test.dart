@@ -65,7 +65,9 @@ void main() {
     await _pumpHomePage(tester);
     expect(find.text('棋譜を追加する'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     expect(find.text('棋譜を並び替え'), findsOneWidget);
 
@@ -79,7 +81,9 @@ void main() {
   testWidgets('棋譜0件の並び替えモードは空の表示のまま例外を出さない', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();
@@ -92,7 +96,9 @@ void main() {
   testWidgets('棋譜0件の並び替えモードを確定しても例外を出さない', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();
