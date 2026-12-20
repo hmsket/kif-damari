@@ -970,6 +970,7 @@ class _KifViewerPageState extends State<KifViewerPage> with TickerProviderStateM
                             kifEntity: _currentKifEntity,
                             initialMoveNumber: currentMove,
                             initialBranchPath: branchPath,
+                            isNewlyCreated: false,
                           ),
                         ),
                       );
