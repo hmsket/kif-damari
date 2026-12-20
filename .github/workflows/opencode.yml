@@ -19,6 +19,9 @@ name: opencode
 # どちらも学習なし・ZDR (保持0日)。HungerG Free は期間限定の無料モデルで
 # Go の共有枠を消費しない。プロモ終了で消えた場合は2段目が失敗するので、
 # その時は2段目を opencode-go/hy4 (Hy4, Go) に戻すこと。
+# 【2026-12-20】opencode v2 で github サブコマンドが廃止され、
+# anomalyco/opencode/github@latest が v2.6.5 を入れて即死するようになったため、
+# アクションを使わず CLI を v1.19.6 に固定して直接実行する。
 # 認証は Secrets の OPENCODE_API_KEY
 # (OpenCode Console で発行した Go の API キー)。
 # 注意: DeepSeek を Go で使うには Console の Settings > Privacy で
@@ -90,24 +93,30 @@ jobs:
         id: oc_primary
         timeout-minutes: 40
         continue-on-error: true
-        uses: anomalyco/opencode/github@latest
+        run: |
+          curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+          export PATH="$HOME/.opencode/bin:$PATH"
+          opencode --version
+          opencode github run
         env:
           GITHUB_TOKEN: ${{ secrets.OPENCODE_PAT }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-        with:
-          model: opencode-go/deepseek-v4.1-flash
-          use_github_token: true
+          MODEL: opencode-go/deepseek-v4.1-flash
+          USE_GITHUB_TOKEN: 'true'
 
       - name: Run OpenCode (fallback - HungerG Free via Go)
         if: steps.oc_primary.outcome == 'failure'
         timeout-minutes: 40
-        uses: anomalyco/opencode/github@latest
+        run: |
+          curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+          export PATH="$HOME/.opencode/bin:$PATH"
+          opencode --version
+          opencode github run
         env:
           GITHUB_TOKEN: ${{ secrets.OPENCODE_PAT }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-        with:
-          model: opencode-go/hungerg-free
-          use_github_token: true
+          MODEL: opencode-go/hungerg-free
+          USE_GITHUB_TOKEN: 'true'
 
       # push 検知 (ci-build ジョブへの出力)。対象は opencode/ で始まるブランチのみ。
       - name: Detect agent push
