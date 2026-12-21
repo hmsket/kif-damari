@@ -262,16 +262,32 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     });
   }
 
+  /// 全角英数字・全角スペースを半角にそろえ、大文字小文字を無視して比較する。
+  String _normalizeForSearch(String value) {
+    final buffer = StringBuffer();
+    for (final rune in value.runes) {
+      if (rune >= 0xFF01 && rune <= 0xFF5E) {
+        buffer.writeCharCode(rune - 0xFEE0);
+      } else if (rune == 0x3000) {
+        buffer.writeCharCode(0x20);
+      } else {
+        buffer.writeCharCode(rune);
+      }
+    }
+    return buffer.toString().toLowerCase();
+  }
+
   List<KifEntity> _filteredSearchKifs() {
     final kifs = _searchKifs;
     if (kifs == null) return const [];
-    final query = _searchQuery.trim().toLowerCase();
+    final query = _normalizeForSearch(_searchQuery).trim();
     if (query.isEmpty) return const [];
     return kifs.where((kif) {
-      final title = kif.title.toLowerCase();
-      final detail = (kif.detail ?? '').toLowerCase();
-      final tabTitle = (_searchTabTitles[kif.tabId] ?? '').toLowerCase();
-      final pending = kif.isPendingSend ? '送信待ち'.toLowerCase() : '';
+      final title = _normalizeForSearch(kif.title);
+      final detail = _normalizeForSearch(kif.detail ?? '');
+      final tabTitle =
+          _normalizeForSearch(_searchTabTitles[kif.tabId] ?? '');
+      final pending = kif.isPendingSend ? _normalizeForSearch('送信待ち') : '';
       return title.contains(query) ||
           detail.contains(query) ||
           tabTitle.contains(query) ||
