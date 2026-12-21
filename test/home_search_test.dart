@@ -1,0 +1,164 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:kifdamari/database/dao/kif_dao.dart';
+import 'package:kifdamari/database/dao/tab_dao.dart';
+import 'package:kifdamari/database/entity/kif_entity.dart';
+import 'package:kifdamari/database/entity/tab_entity.dart';
+import 'package:kifdamari/pages/home_page.dart';
+import 'package:kifdamari/widgets/app_settings.dart';
+
+class _FakeTabDao extends TabDao {
+  @override
+  Future<List<TabEntity>> getAllTabs() async => [
+        TabEntity(id: 1, title: 'タブA', tabOrder: 0),
+        TabEntity(id: 2, title: 'タブB', tabOrder: 1),
+      ];
+}
+
+class _FakeKifDao extends KifDao {
+  _FakeKifDao(this.kifs);
+
+  final List<KifEntity> kifs;
+
+  @override
+  Future<List<KifEntity>> getAllKifs() async => List.of(kifs);
+
+  @override
+  Future<List<KifEntity>> getKifsByTab(int tabId) async =>
+      kifs.where((kif) => kif.tabId == tabId).toList();
+}
+
+KifEntity _kif({
+  required int id,
+  required int tabId,
+  required int order,
+  required String title,
+  String? detail,
+}) {
+  return KifEntity(
+    id: id,
+    tabId: tabId,
+    kifId: order + 1,
+    title: title,
+    detail: detail,
+    kifOrder: order,
+    kifPath: '',
+    color: 0xFFFFFFFF,
+  );
+}
+
+List<KifEntity> _kifs() => [
+      _kif(
+        id: 11,
+        tabId: 1,
+        order: 0,
+        title: 'yryo1257 vs geo22',
+        detail: '棋戦：テスト対局',
+      ),
+      _kif(
+        id: 21,
+        tabId: 2,
+        order: 0,
+        title: '別タブの棋譜',
+        detail: '対局者：Geo選手',
+      ),
+      _kif(
+        id: 31,
+        tabId: 2,
+        order: 1,
+        title: 'ｙｒｙｏ１２５７ vs ｇｅｏ２２',
+        detail: '',
+      ),
+    ];
+
+Future<void> _pumpHomePage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(MaterialApp(
+    home: HomePage(
+      tabDao: _FakeTabDao(),
+      kifDao: _FakeKifDao(_kifs()),
+      useGoogleFonts: false,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _search(WidgetTester tester, String query) async {
+  await tester.tap(find.byIcon(Icons.search));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), query);
+  await tester.pump();
+}
+
+void main() {
+  late Directory hiveDir;
+
+  setUpAll(() async {
+    hiveDir = Directory.systemTemp.createTempSync('kifdamari_search_test');
+    Hive.init(hiveDir.path);
+    await Hive.openBox('settings_box');
+  });
+
+  tearDownAll(() async {
+    await Hive.close();
+    if (hiveDir.existsSync()) {
+      hiveDir.deleteSync(recursive: true);
+    }
+  });
+
+  setUp(() async {
+    await AppSettings().set('homeViewMode', 'list');
+  });
+
+  testWidgets('タイトルの部分一致が大文字小文字を問わずヒットする', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'geo');
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+  });
+
+  testWidgets('大文字のクエリでもタイトルがヒットする', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'GEO');
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+  });
+
+  testWidgets('全角文字のクエリでもタイトルがヒットする', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'ＧＥＯ');
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+  });
+
+  testWidgets('全角のタイトルも半角クエリでヒットする', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'yryo1257');
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
+  });
+
+  testWidgets('詳細の部分一致が全タブ横断でヒットする', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, '対局者：geo');
+
+    expect(find.byKey(const ValueKey('search_11')), findsNothing);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+  });
+}
