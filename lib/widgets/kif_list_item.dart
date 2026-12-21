@@ -187,12 +187,40 @@ class KifGridItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: KifItemWidget.buildKifuImage(kif.imgPath),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double width = constraints.maxWidth;
+                      final double height = constraints.maxHeight;
+                      final double imageSize =
+                          (width - 8) < (height - 8) ? width - 8 : height - 8;
+
+                      double margin;
+                      double bottom;
+                      if (imageSize <= 0) {
+                        margin = 4;
+                        bottom = 4;
+                      } else {
+                        margin = (width - imageSize) / 2;
+                        bottom = height - margin - imageSize;
+                        if (bottom < 0) {
+                          margin = width - height;
+                          bottom = 0;
+                        }
+                      }
+
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          margin,
+                          margin,
+                          margin,
+                          bottom,
+                        ),
+                        child: Align(
+                          alignment: Alignment.center,
+                          child: KifItemWidget.buildKifuImage(kif.imgPath),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 Padding(

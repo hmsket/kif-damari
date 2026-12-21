@@ -98,10 +98,21 @@ void main() {
       of: card,
       matching: find.byType(Image),
     );
-    final thumbnailPadding = tester.widget<Padding>(
-      find.ancestor(of: thumbnail, matching: find.byType(Padding)).first,
+    final cardRect = tester.getRect(card);
+    final thumbnailRect = tester.getRect(thumbnail);
+    final leftGap = thumbnailRect.left - cardRect.left;
+    expect(
+      thumbnailRect.top - cardRect.top,
+      moreOrLessEquals(leftGap, epsilon: 0.01),
     );
-    expect(thumbnailPadding.padding, const EdgeInsets.all(4.0));
+    expect(
+      cardRect.right - thumbnailRect.right,
+      moreOrLessEquals(leftGap, epsilon: 0.01),
+    );
+    expect(
+      thumbnailRect.width,
+      moreOrLessEquals(thumbnailRect.height, epsilon: 0.01),
+    );
 
     final title = find.descendant(
       of: card,
