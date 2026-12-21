@@ -55,7 +55,7 @@ void main() {
     await AppSettings().set('homeViewMode', 'grid');
   });
 
-  testWidgets('グリッド表示の余白とサムネイルサイズが #280 適用前の値になっている',
+  testWidgets('グリッド表示の余白とサムネイルサイズが調整後の値になっている',
       (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -90,7 +90,7 @@ void main() {
     expect(delegate.maxCrossAxisExtent, 200);
     expect(delegate.mainAxisSpacing, 10);
     expect(delegate.crossAxisSpacing, 10);
-    expect(delegate.childAspectRatio, 0.95);
+    expect(delegate.childAspectRatio, 0.91);
 
     final card = find.byKey(const ValueKey('grid_1'));
 
@@ -101,7 +101,7 @@ void main() {
     final thumbnailPadding = tester.widget<Padding>(
       find.ancestor(of: thumbnail, matching: find.byType(Padding)).first,
     );
-    expect(thumbnailPadding.padding, const EdgeInsets.all(8.0));
+    expect(thumbnailPadding.padding, const EdgeInsets.all(4.0));
 
     final title = find.descendant(
       of: card,
@@ -110,7 +110,7 @@ void main() {
     final titlePadding = tester.widget<Padding>(
       find.ancestor(of: title, matching: find.byType(Padding)).first,
     );
-    expect(titlePadding.padding, const EdgeInsets.fromLTRB(8, 0, 8, 8));
+    expect(titlePadding.padding, const EdgeInsets.fromLTRB(4, 0, 4, 4));
 
     final cardCenter = tester.getCenter(card).dx;
     expect(
