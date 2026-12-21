@@ -34,6 +34,7 @@ class AppSettings {
     'homeHeaderShowSort': false,
     'homeHeaderShowDelete': false,
     'showAdvancedFeatures': false,
+    'editorHeaderHintShown': false,
     'viewerGestureHintShown': false,
   };
 

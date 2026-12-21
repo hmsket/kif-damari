@@ -86,7 +86,9 @@ void main() {
     final dao = _FakeKifDao();
     await _pumpEditor(tester, kif: _newKif(), dao: dao);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.runAsync(() async {
+      await tester.tap(find.byIcon(Icons.arrow_back));
+    });
     await tester.pumpAndSettle();
 
     expect(find.byType(KifEditorPage), findsNothing);
@@ -107,7 +109,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('未保存の変更があります'), findsOneWidget);
 
-    await tester.tap(find.text('破棄して閉じる'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('破棄して閉じる'));
+    });
     await tester.pumpAndSettle();
 
     expect(find.byType(KifEditorPage), findsNothing);
