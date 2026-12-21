@@ -1191,6 +1191,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               // 左右には余分な領域を確保しない。
               alignment: Alignment.bottomCenter,
               children: [
+                const SizedBox.expand(),
                 Offstage(
                   offstage: _isSearching,
                   child: tabs.isEmpty
