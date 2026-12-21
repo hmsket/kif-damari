@@ -53,6 +53,18 @@ void main() {
 
     expect(thumbnailCenter, moreOrLessEquals(cardCenter, epsilon: 0.01));
     expect(titleCenter, moreOrLessEquals(cardCenter, epsilon: 0.01));
+
+    final cardRect = tester.getRect(find.byType(Card));
+    final thumbnailRect = tester.getRect(find.byType(Image));
+    final leftGap = thumbnailRect.left - cardRect.left;
+    expect(
+      thumbnailRect.top - cardRect.top,
+      moreOrLessEquals(leftGap, epsilon: 0.01),
+    );
+    expect(
+      cardRect.right - thumbnailRect.right,
+      moreOrLessEquals(leftGap, epsilon: 0.01),
+    );
     expect(
       tester.widget<Text>(find.text('テスト棋譜')).textAlign,
       TextAlign.center,
