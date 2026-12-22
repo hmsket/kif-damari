@@ -36,6 +36,7 @@ class AppSettings {
     'showAdvancedFeatures': false,
     'editorHeaderHintShown': false,
     'viewerGestureHintShown': false,
+    'thumbnailStyleVersion': 0,
   };
 
   ValueListenable<dynamic> get listenable => _box?.listenable() ?? _fallbackRevision;

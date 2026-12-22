@@ -9,6 +9,7 @@ import 'package:kifdamari/logic/backup_service.dart';
 import 'package:kifdamari/logic/incoming_kif_service.dart';
 import 'package:kifdamari/logic/kif_import_service.dart';
 import 'package:kifdamari/logic/pending_kif_sender.dart';
+import 'package:kifdamari/logic/thumbnail_manager.dart';
 import 'package:kifdamari/pages/kif_editor_page.dart';
 import 'package:kifdamari/pages/kif_viewer_page.dart';
 import 'package:kifdamari/settings/kif_reward_setting.dart';
@@ -108,9 +109,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _settingsListenable = _settings.listenable;
     _settingsListenable.addListener(_onSettingsChanged);
     _loadTabs();
+    _migrateThumbnails();
     _sendPendingKifs();
     IncomingKifService.listen(_enqueueIncomingKifUri);
     BackupService.restoreRevision.addListener(_onRestoreCompleted);
+  }
+
+  /// 既存のサムネイルを現在の文字サイズ仕様にそろえる。
+  Future<void> _migrateThumbnails() async {
+    try {
+      final count = await ThumbnailManager.migrateExistingThumbnails(
+        kifDao: _kifDao,
+        settings: _settings,
+      );
+      if (count > 0 && mounted) _refresh();
+    } catch (e) {
+      debugPrint('既存サムネイルの移行をスキップしました: $e');
+    }
   }
 
   void _onSettingsChanged() {
@@ -133,6 +148,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _currentTabIndex = 0;
       _loadTabs();
     });
+    _migrateThumbnails();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       oldController?.dispose();
     });

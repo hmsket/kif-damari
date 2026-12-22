@@ -5,10 +5,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kifdamari/models/board_state.dart';
 
 class DiagramGenerator {
-  static const double _boardSize = 900.0;
-  static const double _margin = 20.0;
-  static const double _totalSize = _boardSize + (_margin * 2);
-  static const double _cellSize = _boardSize / 9;
+  static const double boardSize = 900.0;
+  static const double margin = 20.0;
+  static const double totalSize = boardSize + (margin * 2);
+  static const double cellSize = boardSize / 9;
+
+  /// 駒文字のサイズ（マスに対する比率）。
+  /// 元の 0.8 の約92%に調整する。
+  static const double pieceFontSizeRatio = 0.8 * 0.92;
 
   static Future<ui.Image> generate(BoardState state, {bool highlightLastMove = true}) async {
     final recorder = ui.PictureRecorder();
@@ -16,10 +20,10 @@ class DiagramGenerator {
 
     // 背景を白で塗りつぶす
     final bgPaint = Paint()..color = Colors.white;
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _totalSize, _totalSize), bgPaint);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, totalSize, totalSize), bgPaint);
 
     // これ以降の描画をすべて余白分だけ右下にずらす
-    canvas.translate(_margin, _margin);
+    canvas.translate(margin, margin);
 
     // 各要素を順番に描画
     _drawLastMoveHighlight(canvas, state, highlightLastMove: highlightLastMove);
@@ -28,7 +32,7 @@ class DiagramGenerator {
     _drawPieces(canvas, state);
 
     final picture = recorder.endRecording();
-    return await picture.toImage(_totalSize.toInt(), _totalSize.toInt());
+    return await picture.toImage(totalSize.toInt(), totalSize.toInt());
   }
 
   // 直近の着手マスをハイライト
@@ -40,11 +44,11 @@ class DiagramGenerator {
         ..color = Colors.red.withOpacity(0.25)
         ..style = PaintingStyle.fill;
 
-      double hX = (9 - state.lastMoveToX!) * _cellSize;
-      double hY = (state.lastMoveToY! - 1) * _cellSize;
+      double hX = (9 - state.lastMoveToX!) * cellSize;
+      double hY = (state.lastMoveToY! - 1) * cellSize;
 
       canvas.drawRect(
-        Rect.fromLTWH(hX, hY, _cellSize, _cellSize),
+        Rect.fromLTWH(hX, hY, cellSize, cellSize),
         highlightPaint,
       );
     }
@@ -58,15 +62,15 @@ class DiagramGenerator {
       ..style = PaintingStyle.stroke;
 
     // 外枠の描画
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _boardSize, _boardSize), linePaint);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, boardSize, boardSize), linePaint);
 
     // 内側の格子線
     linePaint.strokeWidth = 2.5; 
     for (int i = 1; i < 9; i++) {
       // 縦線
-      canvas.drawLine(Offset(_cellSize * i, 0), Offset(_cellSize * i, _boardSize), linePaint);
+      canvas.drawLine(Offset(cellSize * i, 0), Offset(cellSize * i, boardSize), linePaint);
       // 横線
-      canvas.drawLine(Offset(0, _cellSize * i), Offset(_boardSize, _cellSize * i), linePaint);
+      canvas.drawLine(Offset(0, cellSize * i), Offset(boardSize, cellSize * i), linePaint);
     }
   }
 
@@ -76,7 +80,7 @@ class DiagramGenerator {
       ..color = Colors.black
       ..style = PaintingStyle.fill;
 
-    final List<double> starPositions = [_cellSize * 3, _cellSize * 6];
+    final List<double> starPositions = [cellSize * 3, cellSize * 6];
     for (var py in starPositions) {
       for (var px in starPositions) {
         canvas.drawCircle(Offset(px, py), 12.0, starPaint);
@@ -102,15 +106,15 @@ class DiagramGenerator {
   static void _drawPiece(Canvas canvas, String text, int x, int y, bool isSente) {
     String visualText = text.isEmpty ? "?" : text;
 
-    final centerX = x * _cellSize + _cellSize / 2;
-    final centerY = y * _cellSize + _cellSize / 2;
+    final centerX = x * cellSize + cellSize / 2;
+    final centerY = y * cellSize + cellSize / 2;
 
     final textPainter = TextPainter(
       text: TextSpan(
         text: visualText,
         style: GoogleFonts.notoSansJp(
           color: Colors.black,
-          fontSize: _cellSize * 0.68,
+          fontSize: cellSize * pieceFontSizeRatio,
           fontWeight: FontWeight.normal,
         ),
       ),
@@ -118,7 +122,7 @@ class DiagramGenerator {
       textAlign: TextAlign.center,
     );
 
-    textPainter.layout(minWidth: 0, maxWidth: _cellSize);
+    textPainter.layout(minWidth: 0, maxWidth: cellSize);
 
     canvas.save();
     canvas.translate(centerX, centerY);
@@ -127,7 +131,7 @@ class DiagramGenerator {
       canvas.rotate(math.pi);
     }
 
-    double verticalAdjustment = _cellSize * 0.05;
+    double verticalAdjustment = cellSize * 0.05;
     
     final offset = Offset(
       -textPainter.width / 2, 
@@ -175,8 +179,8 @@ class DiagramGenerator {
     const double leftPadding = 15.0; 
     const double rightPadding = 15.0;
     
-    final double shareWidth = leftPadding + (sideAreaWidth * 2) + _totalSize + rightPadding; 
-    final double shareHeight = _totalSize;
+    final double shareWidth = leftPadding + (sideAreaWidth * 2) + totalSize + rightPadding; 
+    final double shareHeight = totalSize;
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -201,7 +205,7 @@ class DiagramGenerator {
     // 先手の持ち駒を表示
     _drawVerticalPlayerInfo(
       canvas: canvas,
-      rect: Rect.fromLTWH(leftPadding + sideAreaWidth + _totalSize, 0, sideAreaWidth, shareHeight),
+      rect: Rect.fromLTWH(leftPadding + sideAreaWidth + totalSize, 0, sideAreaWidth, shareHeight),
       name: rightName,
       isSente: !isReversed, 
       hand: rightHand,
@@ -274,9 +278,9 @@ class DiagramGenerator {
     double y = 0.0;
 
     if (rotate180) {
-      y = rect.top + _margin;
+      y = rect.top + margin;
     } else {
-      y = (rect.bottom - _margin) - totalTextHeight;
+      y = (rect.bottom - margin) - totalTextHeight;
     }
 
     canvas.save();
