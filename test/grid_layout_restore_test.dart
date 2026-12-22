@@ -77,6 +77,12 @@ void main() {
         ),
       ),
     );
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/images/initial.png'),
+        tester.element(find.byType(Scaffold)),
+      );
+    });
     await tester.pumpAndSettle();
 
     final gridView = tester.widget<GridView>(find.byType(GridView));

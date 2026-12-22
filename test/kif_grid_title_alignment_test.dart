@@ -45,6 +45,12 @@ void main() {
         ),
       ),
     );
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/images/initial.png'),
+        tester.element(find.byType(Scaffold)),
+      );
+    });
     await tester.pump();
 
     final cardCenter = tester.getCenter(find.byType(Card)).dx;
