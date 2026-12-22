@@ -101,7 +101,7 @@ class KifListWidgetState extends State<KifListWidget>
     maxCrossAxisExtent: 200,
     mainAxisSpacing: 10,
     crossAxisSpacing: 10,
-    childAspectRatio: 0.91,
+    childAspectRatio: 0.905,
   );
 
   final GlobalKey _sortGridKey = GlobalKey();
@@ -750,7 +750,7 @@ class KifListWidgetState extends State<KifListWidget>
         maxCrossAxisExtent: 200,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.91,
+        childAspectRatio: 0.905,
       ),
       itemCount: kifs.length,
       itemBuilder: (context, index) {

@@ -90,7 +90,7 @@ void main() {
     expect(delegate.maxCrossAxisExtent, 200);
     expect(delegate.mainAxisSpacing, 10);
     expect(delegate.crossAxisSpacing, 10);
-    expect(delegate.childAspectRatio, 0.91);
+    expect(delegate.childAspectRatio, 0.905);
 
     final card = find.byKey(const ValueKey('grid_1'));
 
@@ -121,15 +121,37 @@ void main() {
     final titlePadding = tester.widget<Padding>(
       find.ancestor(of: title, matching: find.byType(Padding)).first,
     );
-    expect(titlePadding.padding, const EdgeInsets.fromLTRB(4, 0, 4, 4));
+    expect(titlePadding.padding.top, 0);
+    expect(
+      titlePadding.padding.bottom,
+      moreOrLessEquals(4 * 1.3, epsilon: 0.001),
+    );
+    expect(
+      titlePadding.padding.left,
+      moreOrLessEquals(thumbnailRect.left - cardRect.left, epsilon: 0.01),
+    );
+    expect(
+      titlePadding.padding.right,
+      moreOrLessEquals(cardRect.right - thumbnailRect.right, epsilon: 0.01),
+    );
+
+    final titleRect = tester.getRect(title);
+    expect(
+      titleRect.left,
+      moreOrLessEquals(thumbnailRect.left, epsilon: 0.01),
+    );
+    expect(
+      titleRect.right,
+      moreOrLessEquals(thumbnailRect.right, epsilon: 0.01),
+    );
+    expect(
+      tester.widget<Text>(title).textAlign,
+      TextAlign.left,
+    );
 
     final cardCenter = tester.getCenter(card).dx;
     expect(
       tester.getCenter(thumbnail).dx,
-      moreOrLessEquals(cardCenter, epsilon: 0.01),
-    );
-    expect(
-      tester.getCenter(title).dx,
       moreOrLessEquals(cardCenter, epsilon: 0.01),
     );
   });

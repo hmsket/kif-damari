@@ -27,7 +27,7 @@ void main() {
     await Hive.openBox('settings_box');
   });
 
-  testWidgets('グリッドカードのサムネイルとタイトルが水平中央に配置される', (tester) async {
+  testWidgets('グリッドカードのタイトルの端がサムネイルの端に揃い左寄せになる', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -49,13 +49,12 @@ void main() {
 
     final cardCenter = tester.getCenter(find.byType(Card)).dx;
     final thumbnailCenter = tester.getCenter(find.byType(Image)).dx;
-    final titleCenter = tester.getCenter(find.text('テスト棋譜')).dx;
 
     expect(thumbnailCenter, moreOrLessEquals(cardCenter, epsilon: 0.01));
-    expect(titleCenter, moreOrLessEquals(cardCenter, epsilon: 0.01));
 
     final cardRect = tester.getRect(find.byType(Card));
     final thumbnailRect = tester.getRect(find.byType(Image));
+    final titleRect = tester.getRect(find.text('テスト棋譜'));
     final leftGap = thumbnailRect.left - cardRect.left;
     expect(
       thumbnailRect.top - cardRect.top,
@@ -66,8 +65,16 @@ void main() {
       moreOrLessEquals(leftGap, epsilon: 0.01),
     );
     expect(
+      titleRect.left,
+      moreOrLessEquals(thumbnailRect.left, epsilon: 0.01),
+    );
+    expect(
+      titleRect.right,
+      moreOrLessEquals(thumbnailRect.right, epsilon: 0.01),
+    );
+    expect(
       tester.widget<Text>(find.text('テスト棋譜')).textAlign,
-      TextAlign.center,
+      TextAlign.left,
     );
   });
 }
