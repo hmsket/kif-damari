@@ -169,8 +169,34 @@ class KifGridItem extends StatelessWidget {
     return const SizedBox.shrink();
   }
 
+  static const TextStyle _titleStyle = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.bold,
+  );
+  static const double _titlePaddingTop = 0;
+  static const double _titlePaddingBottom = 4 * 1.3;
+
+  double _measureTitleHeight(BuildContext context, String title) {
+    final DefaultTextStyle defaultTextStyle = DefaultTextStyle.of(context);
+    final TextPainter painter = TextPainter(
+      text: TextSpan(
+        text: title,
+        style: defaultTextStyle.style.merge(_titleStyle),
+      ),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textHeightBehavior: defaultTextStyle.textHeightBehavior,
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final double height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final double titleHeight = _measureTitleHeight(context, kif.title);
     return Card(
       color: Color(kif.color!),
       elevation: 0,
@@ -183,32 +209,37 @@ class KifGridItem extends StatelessWidget {
         onTap: () => _handleTap(context),
         child: Stack(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final double width = constraints.maxWidth;
-                      final double height = constraints.maxHeight;
-                      final double imageSize =
-                          (width - 8) < (height - 8) ? width - 8 : height - 8;
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final double width = constraints.maxWidth;
+                final double height = constraints.maxHeight;
+                final double imageAreaHeight = height -
+                    titleHeight -
+                    _titlePaddingTop -
+                    _titlePaddingBottom;
+                final double imageSize = (width - 8) < (imageAreaHeight - 8)
+                    ? width - 8
+                    : imageAreaHeight - 8;
 
-                      double margin;
-                      double bottom;
-                      if (imageSize <= 0) {
-                        margin = 4;
-                        bottom = 4;
-                      } else {
-                        margin = (width - imageSize) / 2;
-                        bottom = height - margin - imageSize;
-                        if (bottom < 0) {
-                          margin = width - height;
-                          bottom = 0;
-                        }
-                      }
+                double margin;
+                double bottom;
+                if (imageSize <= 0) {
+                  margin = 4;
+                  bottom = 4;
+                } else {
+                  margin = (width - imageSize) / 2;
+                  bottom = imageAreaHeight - margin - imageSize;
+                  if (bottom < 0) {
+                    margin = width - imageAreaHeight;
+                    bottom = 0;
+                  }
+                }
 
-                      return Padding(
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           margin,
                           margin,
@@ -219,24 +250,26 @@ class KifGridItem extends StatelessWidget {
                           alignment: Alignment.center,
                           child: KifItemWidget.buildKifuImage(kif.imgPath),
                         ),
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-                  child: Text(
-                    kif.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        margin,
+                        _titlePaddingTop,
+                        margin,
+                        _titlePaddingBottom,
+                      ),
+                      child: Text(
+                        kif.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.left,
+                        style: _titleStyle,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             if (mode == AppMode.delete)
               Positioned(
