@@ -110,7 +110,7 @@ class DiagramGenerator {
         text: visualText,
         style: GoogleFonts.notoSansJp(
           color: Colors.black,
-          fontSize: _cellSize * 0.8,
+          fontSize: _cellSize * 0.68,
           fontWeight: FontWeight.normal,
         ),
       ),
