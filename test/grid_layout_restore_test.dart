@@ -118,20 +118,22 @@ void main() {
       of: card,
       matching: find.text('棋譜A'),
     );
-    final titlePadding = tester.widget<Padding>(
-      find.ancestor(of: title, matching: find.byType(Padding)).first,
-    );
-    expect(titlePadding.padding.top, 0);
+    final titlePadding = tester
+        .widget<Padding>(
+          find.ancestor(of: title, matching: find.byType(Padding)).first,
+        )
+        .padding as EdgeInsets;
+    expect(titlePadding.top, 0);
     expect(
-      titlePadding.padding.bottom,
+      titlePadding.bottom,
       moreOrLessEquals(4 * 1.3, epsilon: 0.001),
     );
     expect(
-      titlePadding.padding.left,
+      titlePadding.left,
       moreOrLessEquals(thumbnailRect.left - cardRect.left, epsilon: 0.01),
     );
     expect(
-      titlePadding.padding.right,
+      titlePadding.right,
       moreOrLessEquals(cardRect.right - thumbnailRect.right, epsilon: 0.01),
     );
 
