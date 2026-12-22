@@ -71,13 +71,15 @@ class ThumbnailManager {
 
     final dao = kifDao ?? KifDao();
     final kifs = await dao.getAllKifs();
+    final targets = kifs
+        .where((kif) => kif.imgPath != null && kif.imgPath!.isNotEmpty)
+        .toList();
+    if (targets.isEmpty) return 0;
+
     var migratedCount = 0;
 
-    for (final kif in kifs) {
-      final imgPath = kif.imgPath;
-      if (imgPath == null || imgPath.isEmpty) continue;
-
-      final localPath = KifFileReader.toLocalPath(imgPath);
+    for (final kif in targets) {
+      final localPath = KifFileReader.toLocalPath(kif.imgPath!);
       final file = File(localPath);
       if (!await file.exists()) continue;
 
