@@ -171,8 +171,9 @@ void main() {
     expect(find.byType(GridView), findsOneWidget);
     expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
     expect(find.text('タブA'), findsOneWidget);
-    expect(find.text('タブB'), findsOneWidget);
+    expect(find.text('タブB'), findsNWidgets(2));
   });
 
   testWidgets('検索中はタブバーを隠し閉じると元に戻る', (tester) async {
