@@ -128,6 +128,7 @@ class KifGridItem extends StatelessWidget {
 
   final bool isSelected;
   final ValueChanged<bool?>? onChanged;
+  final VoidCallback? onTap;
 
   const KifGridItem({
     super.key,
@@ -136,9 +137,15 @@ class KifGridItem extends StatelessWidget {
     required this.onRefresh,
     this.isSelected = false,
     this.onChanged,
+    this.onTap,
   });
 
   void _handleTap(BuildContext context) {
+    final tap = onTap;
+    if (tap != null) {
+      tap();
+      return;
+    }
     if (mode == AppMode.delete) {
       onChanged?.call(!isSelected);
     } else if (mode == AppMode.edit) {

@@ -330,6 +330,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (results.isEmpty) {
       return const SizedBox.expand();
     }
+    final isGrid = _settings.get<String>('homeViewMode') != 'list';
+    if (isGrid) {
+      return GridView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.905,
+        ),
+        itemCount: results.length,
+        itemBuilder: (context, index) {
+          final kif = results[index];
+          return KifSearchResultItem(
+            key: ValueKey('search_${kif.id}'),
+            kif: kif,
+            tabTitle: _searchTabTitles[kif.tabId] ?? '',
+            onTap: () => _openSearchResult(kif),
+            isGrid: true,
+          );
+        },
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.only(top: 4, bottom: 12),
       itemCount: results.length,
@@ -1097,7 +1120,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ),
               ]
             ],
-            bottom: tabs.isEmpty
+            bottom: tabs.isEmpty || _isSearching
                 ? null
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(48.0),

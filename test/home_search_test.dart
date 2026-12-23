@@ -161,4 +161,32 @@ void main() {
     expect(find.byKey(const ValueKey('search_11')), findsNothing);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
   });
+
+  testWidgets('グリッド設定では検索結果もグリッド表示になる', (tester) async {
+    await tester.runAsync(() => AppSettings().set('homeViewMode', 'grid'));
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'geo');
+
+    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
+    expect(find.text('タブA'), findsOneWidget);
+    expect(find.text('タブB'), findsNWidgets(2));
+  });
+
+  testWidgets('検索中はタブバーを隠し閉じると元に戻る', (tester) async {
+    await _pumpHomePage(tester);
+    expect(find.byType(TabBar), findsOneWidget);
+
+    await _search(tester, 'geo');
+    expect(find.byType(TabBar), findsNothing);
+
+    await tester.tap(find.byTooltip('検索を閉じる'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_11')), findsNothing);
+  });
 }
