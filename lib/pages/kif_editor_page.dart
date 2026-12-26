@@ -62,7 +62,8 @@ class KifEditorPage extends StatefulWidget {
   State<KifEditorPage> createState() => _KifEditorPageState();
 }
 
-class _KifEditorPageState extends State<KifEditorPage> {
+class _KifEditorPageState extends State<KifEditorPage>
+    with SingleTickerProviderStateMixin {
   KifTree? kifTree;
   bool _isLoading = true;
   bool _isSaving = false;
@@ -115,10 +116,28 @@ class _KifEditorPageState extends State<KifEditorPage> {
 
   late final AppSettings _settings;
   bool _showHeaderHint = false;
+  late final AnimationController _savedBadgeController;
+  late final Animation<double> _savedBadgeScale;
 
   @override
   void initState() {
     super.initState();
+    _savedBadgeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _savedBadgeScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.08)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.08, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 50,
+      ),
+    ]).animate(_savedBadgeController);
     _settings = AppSettings();
     _showHeaderHint = !_settings.get<bool>('editorHeaderHintShown');
     _currentEntity = widget.kifEntity;
@@ -130,6 +149,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
 
   @override
   void dispose() {
+    _savedBadgeController.dispose();
     _commentController.dispose();
     super.dispose();
   }
@@ -195,13 +215,21 @@ class _KifEditorPageState extends State<KifEditorPage> {
     }
   }
 
+  void _updateSavedStatus(bool saved) {
+    final bool wasSaved = _isSaved;
+    _isSaved = saved;
+    if (!wasSaved && saved) {
+      _savedBadgeController.forward(from: 0);
+    }
+  }
+
   void _checkSaveStatus() {
     if (kifTree == null) return;
     final currentContent = _getExportContent();
     if (_lastSavedContent.isEmpty) {
-      _isSaved = false;
+      _updateSavedStatus(false);
     } else {
-      _isSaved = currentContent == _lastSavedContent;
+      _updateSavedStatus(currentContent == _lastSavedContent);
     }
   }
 
@@ -212,7 +240,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
       setState(() {
         kifTree = KifTree.initial();
         _lastSavedContent = _getExportContent();
-        _isSaved = true;
+        _updateSavedStatus(true);
         _isLoading = false;
         _syncCommentFromCurrentNode();
       });
@@ -250,7 +278,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
         setState(() {
           kifTree = tree;
           _lastSavedContent = _getExportContent();
-          _isSaved = true;
+          _updateSavedStatus(true);
           _isLoading = false;
           _syncCommentFromCurrentNode();
         });
@@ -262,7 +290,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
       setState(() {
         kifTree = KifTree.initial();
         _lastSavedContent = _getExportContent();
-        _isSaved = true;
+        _updateSavedStatus(true);
         _isLoading = false;
         _syncCommentFromCurrentNode();
       });
@@ -314,7 +342,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
         );
 
         _lastSavedContent = _getExportContent();
-        _isSaved = true;
+        _updateSavedStatus(true);
       });
 
       if (mounted) {
@@ -352,7 +380,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
         _selectedHandPiece = null;
         _syncCommentFromCurrentNode();
         _lastSavedContent = '';
-        _isSaved = false;
+        _updateSavedStatus(false);
       });
 
       if (mounted) {
@@ -1418,20 +1446,23 @@ class _KifEditorPageState extends State<KifEditorPage> {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _isSaved ? Colors.green[600] : Colors.red[600],
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      _isSaved ? '保存済み' : '未保存',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                  child: ScaleTransition(
+                    scale: _savedBadgeScale,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _isSaved ? Colors.green[600] : Colors.red[600],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        _isSaved ? '保存済み' : '未保存',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -2064,7 +2095,7 @@ class _KifEditorPageState extends State<KifEditorPage> {
 
       setState(() {
         _lastSavedContent = _getExportContent();
-        _isSaved = true;
+        _updateSavedStatus(true);
       });
 
       if (mounted) {
