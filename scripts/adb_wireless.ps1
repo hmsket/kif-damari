@@ -80,6 +80,39 @@ function Test-WirelessSerial {
     return ($Serial -match ':\d+$') -or ($Serial -match '_adb-tls-connect\._tcp$')
 }
 
+function Get-CacheFile {
+    $base = $env:LOCALAPPDATA
+    if (-not $base) { $base = [IO.Path]::GetTempPath() }
+    return (Join-Path (Join-Path $base 'kif-damari') 'adb_wireless_last.txt')
+}
+
+function Read-CachedTarget {
+    try {
+        $file = Get-CacheFile
+        if (Test-Path -LiteralPath $file) {
+            $value = Get-Content -LiteralPath $file -TotalCount 1
+            if ($value -and $value.Trim()) { return $value.Trim() }
+        }
+    }
+    catch { }
+    return $null
+}
+
+function Save-CachedTarget {
+    param([string]$Target)
+
+    if (-not $Target) { return }
+    try {
+        $file = Get-CacheFile
+        $dir = Split-Path -Parent $file
+        if (-not (Test-Path -LiteralPath $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
+        Set-Content -LiteralPath $file -Value $Target -Encoding ASCII
+    }
+    catch { }
+}
+
 function Get-MdnsTargets {
     $result = Invoke-Adb -AdbArgs @('mdns', 'services')
     $targets = @()
@@ -136,6 +169,7 @@ function Connect-Target {
     }
 
     Write-Host "Connected: $($online[0].Serial)"
+    Save-CachedTarget -Target $Target
 }
 
 function Connect-Wireless {
@@ -158,27 +192,44 @@ function Connect-Wireless {
         foreach ($device in $connectedWireless) {
             Write-Host "  $($device.Serial)"
         }
+        Save-CachedTarget -Target $connectedWireless[0].Serial
         return
     }
 
     $targets = @(Get-MdnsTargets)
-    if ($targets.Count -eq 0) {
+    $cached = Read-CachedTarget
+
+    # mDNS can be suppressed (screen off, router mDNS filtering, legacy tcpip
+    # mode). Fall back to the last address that connected successfully.
+    $candidates = @()
+    foreach ($target in $targets) {
+        $candidates += $target.Target
+    }
+    if ($cached -and ($candidates -notcontains $cached)) {
+        if ($candidates.Count -eq 0) {
+            Write-Host "No device found via mDNS. Trying last connected address: $cached"
+        }
+        $candidates += $cached
+    }
+
+    if ($candidates.Count -eq 0) {
         throw @"
-No wireless ADB device found via mDNS.
+No wireless ADB device found via mDNS, and no previous connection is saved.
   1. Put the phone and this PC on the same Wi-Fi network.
   2. Turn on Developer options > Wireless debugging on the phone.
   3. First time only: run the task "ADB: Wireless pair (first time)" or
      'scripts/adb_wireless.ps1 pair -PairAddress <ip:port> -Code <code>'.
   4. If mDNS is blocked on your network, connect manually with
      'scripts/adb_wireless.ps1 connect -Address <ip:port>' using the IP address
-     and port shown on the phone's Wireless debugging screen.
+     and port shown on the phone's Wireless debugging screen (this address is
+     then remembered as a fallback).
 "@
     }
 
     $errors = @()
-    foreach ($target in $targets) {
+    foreach ($target in $candidates) {
         try {
-            Connect-Target -Target $target.Target
+            Connect-Target -Target $target
             return
         }
         catch {
@@ -186,7 +237,7 @@ No wireless ADB device found via mDNS.
         }
     }
 
-    throw "Could not connect to any advertised wireless device.`n$($errors -join "`n")"
+    throw "Could not connect to any wireless device.`n$($errors -join "`n")"
 }
 
 function Pair-Wireless {
