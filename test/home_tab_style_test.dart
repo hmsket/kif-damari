@@ -93,7 +93,7 @@ void _expectSelectedAndUnselected(
   expect(selectedStyle.fontWeight, FontWeight.bold);
 
   final unselectedStyle = _tabTextStyle(tester, unselected);
-  expect(unselectedStyle.color, Colors.grey[600]);
+  expect(unselectedStyle.color, const Color(0xFF5A5A5F));
   expect(unselectedStyle.fontWeight, FontWeight.normal);
 }
 
