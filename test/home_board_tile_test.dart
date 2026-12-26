@@ -150,7 +150,13 @@ void main() {
     await _pumpHomePage(tester);
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
+    expect(scaffold.backgroundColor, const Color(0xFFF5F5F7));
+    final tabBarBackground = tester.widget<ColoredBox>(
+      find
+          .ancestor(of: find.byType(TabBar), matching: find.byType(ColoredBox))
+          .first,
+    );
+    expect(tabBarBackground.color, const Color(0xFFF5F5F7));
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, const Color(0xFFFFFFFF));
 

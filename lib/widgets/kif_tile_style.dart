@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 /// ホームの盤タイル表示で共通して使う配色・余白・グリッド計算。
 class KifTileStyle {
   static const Color background = Color(0xFFFFFFFF);
+  static const Color contentBackground = Color(0xFFF5F5F7);
   static const Color primaryText = Color(0xFF1D1D1F);
   static const Color secondaryText = Color(0xFF6E6E73);
   static const Color appleBlue = Color(0xFF0071E3);

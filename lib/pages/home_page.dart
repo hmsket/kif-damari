@@ -1093,7 +1093,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             key: _rootStackKey,
             children: [
               Scaffold(
-          backgroundColor: KifTileStyle.background,
+          backgroundColor: KifTileStyle.contentBackground,
           drawer: const HomeDrawer(),
           appBar: AppBar(
             backgroundColor: KifTileStyle.background,
@@ -1299,7 +1299,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(48.0),
                     child: ColoredBox(
-                      color: KifTileStyle.background,
+                      color: KifTileStyle.contentBackground,
                       child: TabBar(
                         controller: _tabController,
                         isScrollable: true,
@@ -1461,7 +1461,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 if (_isSearching)
                   Positioned.fill(
                     child: ColoredBox(
-                      color: KifTileStyle.background,
+                      color: KifTileStyle.contentBackground,
                       child: _buildSearchResults(),
                     ),
                   ),
