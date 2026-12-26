@@ -39,7 +39,8 @@ class ThumbnailManager {
   /// 4: 盤面の背景色をさらに2割薄く調整。
   /// 5: 駒の視認性のため背景をさらに白めに調整。
   /// 6: 少し黄色く明るめに調整。
-  static const int thumbnailStyleVersion = 6;
+  /// 7: 背景色を #F4D9A3 に調整。
+  static const int thumbnailStyleVersion = 7;
   static const String _styleVersionKey = 'thumbnailStyleVersion';
 
   static Future<Directory> _getThumbDir() async {
@@ -187,7 +188,7 @@ class ThumbnailManager {
         }
         if (newBytes == null) continue;
 
-        if (previousVersion < 6 && !hasNewBackground) {
+        if (previousVersion < 7 && !hasNewBackground) {
           newBytes = await recolorThumbnailBackground(newBytes) ?? newBytes;
         }
 
