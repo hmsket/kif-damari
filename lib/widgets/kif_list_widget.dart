@@ -599,7 +599,7 @@ class KifListWidgetState extends State<KifListWidget>
           ),
           style: OutlinedButton.styleFrom(
             backgroundColor: KifTileStyle.background,
-            foregroundColor: KifTileStyle.secondaryText,
+            foregroundColor: KifTileStyle.selectedTabBackground,
             side: BorderSide.none,
             elevation: 0,
             shape: const StadiumBorder(),

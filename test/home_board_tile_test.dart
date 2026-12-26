@@ -336,7 +336,7 @@ void main() {
     expect(delegate.crossAxisCount, 4);
   });
 
-  testWidgets('空タブの「棋譜を追加する」は白背景・非選択タブ文字色のボタン', (tester) async {
+  testWidgets('空タブの「棋譜を追加する」は白背景・選択中タブ背景色のボタン', (tester) async {
     final emptyKifDao = _FakeKifDao({1: [], 2: []});
     await _pumpHomePage(tester, kifDao: emptyKifDao);
 
@@ -349,7 +349,7 @@ void main() {
     );
     expect(
       button.style!.foregroundColor!.resolve(<WidgetState>{}),
-      const Color(0xFF6E6E73),
+      const Color(0xFF333333),
     );
   });
 }

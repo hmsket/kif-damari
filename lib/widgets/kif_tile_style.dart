@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 class KifTileStyle {
   static const Color background = Color(0xFFFFFFFF);
   static const Color contentBackground = Color(0xFFF5F5F7);
+  static const Color selectedTabBackground = Color(0xFF333333);
   static const Color primaryText = Color(0xFF1D1D1F);
   static const Color secondaryText = Color(0xFF6E6E73);
   static const Color appleBlue = Color(0xFF0071E3);

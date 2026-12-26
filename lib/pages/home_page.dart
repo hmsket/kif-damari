@@ -1315,7 +1315,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
                         indicator: BoxDecoration(
-                          color: const Color(0xFF333333),
+                          color: KifTileStyle.selectedTabBackground,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
