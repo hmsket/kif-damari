@@ -72,11 +72,11 @@ TextStyle _tabTextStyle(WidgetTester tester, String title) {
 void _expectSelectedPill(WidgetTester tester) {
   final tabBar = _tabBar(tester);
 
-  // 青い下線インジケーターではなく、グレーの角丸ピルを使う。
+  // 青い下線インジケーターではなく、黒背景の角丸ピルを使う。
   expect(tabBar.indicator, isNot(isA<UnderlineTabIndicator>()));
   expect(tabBar.indicator, isA<BoxDecoration>());
   final decoration = tabBar.indicator! as BoxDecoration;
-  expect(decoration.color, const Color(0xFFF0F0F2));
+  expect(decoration.color, Colors.black);
   expect(decoration.borderRadius, BorderRadius.circular(18));
 
   // タブ下の区切り線も表示しない。
@@ -89,7 +89,7 @@ void _expectSelectedAndUnselected(
   required String unselected,
 }) {
   final selectedStyle = _tabTextStyle(tester, selected);
-  expect(selectedStyle.color, const Color(0xFF1D1D1F));
+  expect(selectedStyle.color, Colors.white);
   expect(selectedStyle.fontWeight, FontWeight.bold);
 
   final unselectedStyle = _tabTextStyle(tester, unselected);

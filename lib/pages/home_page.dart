@@ -1304,7 +1304,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
-                        labelColor: KifTileStyle.primaryText,
+                        // 選択中タブは黒背景に白文字、未選択は従来どおり。
+                        labelColor: Colors.white,
                         unselectedLabelColor: KifTileStyle.secondaryText,
                         labelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.bold)
@@ -1312,10 +1313,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
-                        // 選択中タブは薄グレーの角丸ピルで表示し、
+                        // 選択中タブは黒背景の角丸ピルで表示し、
                         // 青い下線インジケーターは使わない。
                         indicator: BoxDecoration(
-                          color: KifTileStyle.fill,
+                          color: Colors.black,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
