@@ -1,0 +1,97 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ADB: ワイヤレス接続 (自動検出)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/adb_wireless.ps1",
+        "connect"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": false
+      }
+    },
+    {
+      "label": "ADB: ワイヤレス ペアリング (初回のみ)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/adb_wireless.ps1",
+        "pair",
+        "-PairAddress",
+        "${input:adbPairAddress}",
+        "-Code",
+        "${input:adbPairCode}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ADB: USB端末をWi-Fi接続に切替 (adb tcpip)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/adb_wireless.ps1",
+        "tcpip"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "ADB: 接続状態を表示",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/adb_wireless.ps1",
+        "status"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "adbPairAddress",
+      "type": "promptString",
+      "description": "ペアリング用の IP:ポート（スマホの「ペアリングコードでデバイスをペア設定」に表示される値。接続用のポートとは別物です）"
+    },
+    {
+      "id": "adbPairCode",
+      "type": "promptString",
+      "description": "スマホに表示されている6桁のペアリングコード"
+    }
+  ]
+}
