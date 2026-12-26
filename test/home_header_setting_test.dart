@@ -60,37 +60,44 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
-    await AppSettings().set('homeHeaderShowEdit', true);
+    await AppSettings().set('homeHeaderShowEdit', false);
     await AppSettings().set('homeHeaderShowSort', false);
     await AppSettings().set('homeHeaderShowDelete', false);
   });
 
-  testWidgets('初期状態ではヘッダーが5アイコン以内で、並び替えと削除は⋮の中', (tester) async {
+  testWidgets('初期状態ではヘッダーが ≡ / ＋ / 検索 / ⋮ の4アイコンで、編集・並び替え・削除は⋮の中', (tester) async {
     await _pumpHomePage(tester);
 
     final appBar = find.byType(AppBar);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.menu)), findsOneWidget);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.add)), findsOneWidget);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.search)), findsOneWidget);
-    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.edit)), findsOneWidget);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.more_vert)), findsOneWidget);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.edit)), findsNothing);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.swap_vert)), findsNothing);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.delete)), findsNothing);
 
+    final menuX = tester.getCenter(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+    ).dx;
     final addX = tester.getCenter(
       find.descendant(of: appBar, matching: find.byIcon(Icons.add)),
     ).dx;
     final searchX = tester.getCenter(
       find.descendant(of: appBar, matching: find.byIcon(Icons.search)),
     ).dx;
-    final editX = tester.getCenter(
-      find.descendant(of: appBar, matching: find.byIcon(Icons.edit)),
-    ).dx;
     final moreX = tester.getCenter(
       find.descendant(of: appBar, matching: find.byIcon(Icons.more_vert)),
     ).dx;
+    expect(menuX, lessThan(addX));
     expect(addX, lessThan(searchX));
-    expect(searchX, lessThan(editX));
-    expect(editX, lessThan(moreX));
+    expect(searchX, lessThan(moreX));
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('編集'), findsOneWidget);
+    expect(find.text('並び替え'), findsOneWidget);
+    expect(find.text('削除'), findsOneWidget);
   });
 
   testWidgets('⋮の並び替え・削除はその場で子項目が展開する', (tester) async {
@@ -99,7 +106,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
 
-    expect(find.text('編集'), findsNothing);
+    expect(find.text('編集'), findsOneWidget);
     expect(find.text('並び替え'), findsOneWidget);
     expect(find.text('削除'), findsOneWidget);
     expect(find.text('棋譜を並び替え'), findsNothing);
@@ -149,6 +156,7 @@ void main() {
 
   testWidgets('3つともONのときは⋮自体を表示しない', (tester) async {
     await tester.runAsync(() async {
+      await AppSettings().set('homeHeaderShowEdit', true);
       await AppSettings().set('homeHeaderShowSort', true);
       await AppSettings().set('homeHeaderShowDelete', true);
     });

@@ -150,6 +150,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   for (final mode in ['通常', '編集', '並び替え', '削除']) {

@@ -76,7 +76,7 @@ void _expectSelectedPill(WidgetTester tester) {
   expect(tabBar.indicator, isNot(isA<UnderlineTabIndicator>()));
   expect(tabBar.indicator, isA<BoxDecoration>());
   final decoration = tabBar.indicator! as BoxDecoration;
-  expect(decoration.color, const Color(0xFFE5E7EB));
+  expect(decoration.color, const Color(0xFFF0F0F2));
   expect(decoration.borderRadius, BorderRadius.circular(18));
 
   // タブ下の区切り線も表示しない。
@@ -89,11 +89,11 @@ void _expectSelectedAndUnselected(
   required String unselected,
 }) {
   final selectedStyle = _tabTextStyle(tester, selected);
-  expect(selectedStyle.color, Colors.black);
+  expect(selectedStyle.color, const Color(0xFF1D1D1F));
   expect(selectedStyle.fontWeight, FontWeight.bold);
 
   final unselectedStyle = _tabTextStyle(tester, unselected);
-  expect(unselectedStyle.color, Colors.grey[600]);
+  expect(unselectedStyle.color, const Color(0xFF6E6E73));
   expect(unselectedStyle.fontWeight, FontWeight.normal);
 }
 
@@ -115,6 +115,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('選択中タブはグレーピル＋黒太字で、下線がない', (tester) async {

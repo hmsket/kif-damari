@@ -103,6 +103,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('右端タブを選択して削除モードに入ると選択中タブが見切れない', (tester) async {

@@ -62,6 +62,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('通常モードでは棋譜0件のタブに「棋譜を追加する」を表示する', (tester) async {

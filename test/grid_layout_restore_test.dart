@@ -55,7 +55,7 @@ void main() {
     await AppSettings().set('homeViewMode', 'grid');
   });
 
-  testWidgets('グリッド表示の余白とサムネイルサイズが調整後の値になっている',
+  testWidgets('縦向きスマホの盤タイルは2列・外側余白16・列間10・行間16で並ぶ',
       (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -86,76 +86,42 @@ void main() {
     await tester.pumpAndSettle();
 
     final gridView = tester.widget<GridView>(find.byType(GridView));
+    expect(gridView.padding, const EdgeInsets.all(16));
+
+    final delegate = gridView.gridDelegate
+        as SliverGridDelegateWithFixedCrossAxisCount;
+    expect(delegate.crossAxisCount, 2);
+    expect(delegate.mainAxisSpacing, 16);
+    expect(delegate.crossAxisSpacing, 10);
     expect(
-      gridView.padding,
-      const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      delegate.mainAxisExtent,
+      moreOrLessEquals(179 + 44, epsilon: 0.01),
     );
 
-    final delegate =
-        gridView.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent;
-    expect(delegate.maxCrossAxisExtent, 200);
-    expect(delegate.mainAxisSpacing, 10);
-    expect(delegate.crossAxisSpacing, 10);
-    expect(delegate.childAspectRatio, 0.905);
-
     final card = find.byKey(const ValueKey('grid_1'));
+    final cardRect = tester.getRect(card);
+    expect(cardRect.width, moreOrLessEquals(179, epsilon: 0.01));
+    expect(cardRect.height, moreOrLessEquals(223, epsilon: 0.01));
 
+    // 盤サムネイルはタイル幅いっぱいの正方形。
     final thumbnail = find.descendant(
       of: card,
       matching: find.byType(Image),
     );
-    final cardRect = tester.getRect(card);
     final thumbnailRect = tester.getRect(thumbnail);
-    final leftGap = thumbnailRect.left - cardRect.left;
-    expect(
-      thumbnailRect.top - cardRect.top,
-      moreOrLessEquals(leftGap, epsilon: 0.01),
-    );
-    expect(
-      cardRect.right - thumbnailRect.right,
-      moreOrLessEquals(leftGap, epsilon: 0.01),
-    );
-    expect(
-      thumbnailRect.width,
-      moreOrLessEquals(thumbnailRect.height, epsilon: 0.01),
-    );
+    expect(thumbnailRect.width, moreOrLessEquals(179, epsilon: 0.01));
+    expect(thumbnailRect.height, moreOrLessEquals(179, epsilon: 0.01));
+    expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
 
     final title = find.descendant(
       of: card,
       matching: find.text('棋譜A'),
     );
-    final titlePadding = tester
-        .widget<Padding>(
-          find.ancestor(of: title, matching: find.byType(Padding)).first,
-        )
-        .padding as EdgeInsets;
-    expect(titlePadding.top, 0);
-    expect(
-      titlePadding.bottom,
-      moreOrLessEquals(4 * 1.3, epsilon: 0.001),
-    );
-    expect(
-      titlePadding.left,
-      moreOrLessEquals(thumbnailRect.left - cardRect.left, epsilon: 0.01),
-    );
-    expect(
-      titlePadding.right,
-      moreOrLessEquals(cardRect.right - thumbnailRect.right, epsilon: 0.01),
-    );
-
     final titleRect = tester.getRect(title);
-    expect(
-      titleRect.left,
-      moreOrLessEquals(thumbnailRect.left, epsilon: 0.01),
-    );
-    expect(
-      titleRect.right,
-      moreOrLessEquals(thumbnailRect.right, epsilon: 0.01),
-    );
-    expect(
-      tester.widget<Text>(title).textAlign,
-      TextAlign.left,
-    );
+    expect(titleRect.left, moreOrLessEquals(thumbnailRect.left, epsilon: 0.01));
+    expect(titleRect.right, moreOrLessEquals(thumbnailRect.right, epsilon: 0.01));
+    expect(titleRect.top, greaterThan(thumbnailRect.bottom));
 
     final cardCenter = tester.getCenter(card).dx;
     expect(

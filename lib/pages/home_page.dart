@@ -36,6 +36,7 @@ import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
 import 'package:kifdamari/widgets/kif_list_item.dart';
+import 'package:kifdamari/widgets/kif_tile_style.dart';
 import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
@@ -411,23 +412,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
     final isGrid = _settings.get<String>('homeViewMode') != 'list';
     if (isGrid) {
-      return GridView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 200,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.905,
-        ),
-        itemCount: results.length,
-        itemBuilder: (context, index) {
-          final kif = results[index];
-          return KifGridItem(
-            key: ValueKey('search_${kif.id}'),
-            kif: kif,
-            mode: AppMode.normal,
-            onRefresh: _refresh,
-            onTap: () => _openSearchResult(kif),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final double contentWidth =
+              constraints.maxWidth - KifTileStyle.gridPadding.horizontal;
+          return GridView.builder(
+            padding: KifTileStyle.gridPadding,
+            gridDelegate: KifTileStyle.gridDelegate(
+              context,
+              contentWidth,
+              textAreaHeight: KifGridItem.textAreaHeight,
+            ),
+            itemCount: results.length,
+            itemBuilder: (context, index) {
+              final kif = results[index];
+              return KifGridItem(
+                key: ValueKey('search_${kif.id}'),
+                kif: kif,
+                mode: AppMode.normal,
+                onRefresh: _refresh,
+                onTap: () => _openSearchResult(kif),
+              );
+            },
           );
         },
       );
@@ -460,10 +466,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             _searchQuery = value;
           });
         },
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: '棋譜を検索',
-          border: InputBorder.none,
+          hintStyle: const TextStyle(color: KifTileStyle.secondaryText),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: KifTileStyle.fill,
           isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
           prefixIcon: SizedBox(width: 20, height: 20),
           prefixIconConstraints: BoxConstraints(minWidth: 32, minHeight: 32),
         ),
@@ -1080,10 +1093,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             key: _rootStackKey,
             children: [
               Scaffold(
-          backgroundColor: const Color(0XFFF1F1F5),
+          backgroundColor: KifTileStyle.background,
           drawer: const HomeDrawer(),
           appBar: AppBar(
-            backgroundColor: const Color(0XFFFFFFFF),
+            backgroundColor: KifTileStyle.background,
+            foregroundColor: KifTileStyle.primaryText,
             // 全モード・全表示形式で、リストをスクロールしても
             // ヘッダーをグレーに変えず白のまま保つ。
             scrolledUnderElevation: 0,
@@ -1151,7 +1165,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   style: AppPopupMenuStyle.menuStyle,
                   builder: (BuildContext context, MenuController controller, Widget? child) {
                     return IconButton(
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(
+                        Icons.add,
+                        color: KifTileStyle.primaryText,
+                      ),
                       tooltip: '追加',
                       onPressed: () {
                         if (controller.isOpen) {
@@ -1282,13 +1299,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(48.0),
                     child: ColoredBox(
-                      color: const Color(0XFFFFFFFF),
+                      color: KifTileStyle.background,
                       child: TabBar(
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
-                        labelColor: Colors.black, 
-                        unselectedLabelColor: Colors.grey[600], 
+                        labelColor: KifTileStyle.primaryText,
+                        unselectedLabelColor: KifTileStyle.secondaryText,
                         labelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.bold)
                             : const TextStyle(fontWeight: FontWeight.bold),
@@ -1298,7 +1315,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         // 選択中タブは薄グレーの角丸ピルで表示し、
                         // 青い下線インジケーターは使わない。
                         indicator: BoxDecoration(
-                          color: const Color(0xFFE5E7EB),
+                          color: KifTileStyle.fill,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
@@ -1405,11 +1422,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.white, // 背景色を白に設定（地グレーとの境界を出す）
-                              foregroundColor: Colors.black87, // 文字・アイコン色を濃いグレー/黒系に設定
-                              side: BorderSide.none, // 枠線なし
-                              elevation: 0, // 影なし（フラットな見た目）
-                              shape: const StadiumBorder(), // カプセル型の丸み
+                              backgroundColor: KifTileStyle.appleBlue,
+                              foregroundColor: Colors.white,
+                              side: BorderSide.none,
+                              elevation: 0,
+                              shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 12,
@@ -1443,7 +1460,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 if (_isSearching)
                   Positioned.fill(
                     child: ColoredBox(
-                      color: const Color(0XFFF1F1F5),
+                      color: KifTileStyle.background,
                       child: _buildSearchResults(),
                     ),
                   ),

@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/dialogs/edit_kif_dialog.dart';
@@ -5,6 +8,7 @@ import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/pages/kif_viewer_page.dart';
 import 'package:kifdamari/widgets/circular_icon_background.dart';
 import 'package:kifdamari/widgets/kif_item_widget.dart';
+import 'package:kifdamari/widgets/kif_tile_style.dart';
 
 class KifListItem extends StatelessWidget {
   final KifEntity kif;
@@ -129,8 +133,11 @@ class _PendingSendBadge extends StatelessWidget {
   }
 }
 
-/// ホームのグリッド表示用カード（ミニ盤 + 1行テキストのみ）
+/// ホームのグリッド表示用の盤タイル（盤サムネイル + タイトル + 詳細1行）
 class KifGridItem extends StatelessWidget {
+  static const double textAreaHeight = 44.0;
+  static const double _thumbnailRadius = 10.0;
+
   final KifEntity kif;
   final AppMode mode;
   final VoidCallback onRefresh;
@@ -169,145 +176,157 @@ class KifGridItem extends StatelessWidget {
     }
   }
 
-  Widget _buildBadge() {
-    if (mode == AppMode.delete) {
-      return Checkbox(
-        visualDensity: VisualDensity.compact,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        value: isSelected,
-        onChanged: onChanged,
-      );
-    } else if (mode == AppMode.edit) {
-      return const CircularIconBackground(
-        child: Icon(Icons.edit, color: Colors.green),
-      );
-    }
-    return const SizedBox.shrink();
+  /// 詳細の先頭1行だけをタイルに表示する。
+  String get _detailFirstLine {
+    final detail = kif.detail ?? '';
+    if (detail.isEmpty) return '';
+    return detail.split(RegExp(r'\r?\n')).first;
   }
 
-  static const TextStyle _titleStyle = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.bold,
-  );
-  static const double _titlePaddingTop = 0;
-  static const double _titlePaddingBottom = 4 * 1.3;
+  Widget _buildBoardImage() {
+    final imgPath = kif.imgPath;
+    if (imgPath != null && imgPath.isNotEmpty) {
+      final file = File(imgPath);
+      if (file.existsSync()) {
+        return Image.file(file, fit: BoxFit.cover);
+      }
+    }
+    return Image.asset('assets/images/initial.png', fit: BoxFit.cover);
+  }
 
-  double _measureTitleHeight(BuildContext context, String title) {
-    final DefaultTextStyle defaultTextStyle = DefaultTextStyle.of(context);
-    final TextPainter painter = TextPainter(
-      text: TextSpan(
-        text: title,
-        style: defaultTextStyle.style.merge(_titleStyle),
+  Widget _buildSelectionCircle(bool selected) {
+    return Container(
+      key: ValueKey('kif_select_${kif.id}'),
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected
+            ? KifTileStyle.appleBlue
+            : const Color(0xB3FFFFFF),
+        border: Border.all(
+          color: selected
+              ? KifTileStyle.appleBlue
+              : KifTileStyle.selectionCircleBorder,
+          width: 1.5,
+        ),
       ),
-      maxLines: 1,
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      textHeightBehavior: defaultTextStyle.textHeightBehavior,
-      locale: Localizations.maybeLocaleOf(context),
-    )..layout();
-    final double height = painter.height;
-    painter.dispose();
-    return height;
+      child: selected
+          ? const Icon(Icons.check, color: Colors.white, size: 18)
+          : null,
+    );
+  }
+
+  Widget _buildBoard() {
+    final isDelete = mode == AppMode.delete;
+    final selected = isDelete && isSelected;
+    final borderColor = selected
+        ? KifTileStyle.appleBlue
+        : KifTileStyle.thumbnailBorder;
+    final borderWidth = selected ? 3.0 : 1.5;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          key: ValueKey('board_${kif.id}'),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_thumbnailRadius),
+            border: Border.all(color: borderColor, width: borderWidth),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(_thumbnailRadius),
+            child: _buildBoardImage(),
+          ),
+        ),
+        if (isDelete)
+          Positioned(
+            top: 8,
+            left: 8,
+            child: _buildSelectionCircle(selected),
+          ),
+        if (mode == AppMode.edit)
+          const Positioned(
+            top: 6,
+            right: 6,
+            child: CircularIconBackground(
+              child: Icon(Icons.edit, color: Colors.green),
+            ),
+          ),
+        if (mode == AppMode.normal && kif.isPendingSend)
+          const Positioned(
+            top: 6,
+            right: 6,
+            child: _PendingSendBadge(),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final double titleHeight = _measureTitleHeight(context, kif.title);
-    return Card(
-      color: Color(kif.color!),
-      elevation: 0,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => _handleTap(context),
-        child: Stack(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final double width = constraints.maxWidth;
-                final double height = constraints.maxHeight;
-                final double imageAreaHeight = height -
-                    titleHeight -
-                    _titlePaddingTop -
-                    _titlePaddingBottom;
-                final double imageSize = (width - 8) < (imageAreaHeight - 8)
-                    ? width - 8
-                    : imageAreaHeight - 8;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 0;
+        final double maxHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : double.infinity;
+        double boardSize = maxWidth;
+        if (maxHeight.isFinite) {
+          boardSize = math.min(maxWidth, math.max(0, maxHeight - textAreaHeight));
+        }
 
-                double margin;
-                double bottom;
-                if (imageSize <= 0) {
-                  margin = 4;
-                  bottom = 4;
-                } else {
-                  margin = (width - imageSize) / 2;
-                  bottom = imageAreaHeight - margin - imageSize;
-                  if (bottom < 0) {
-                    margin = width - imageAreaHeight;
-                    bottom = 0;
-                  }
-                }
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          margin,
-                          margin,
-                          margin,
-                          bottom,
-                        ),
-                        child: Align(
-                          alignment: Alignment.center,
-                          child: KifItemWidget.buildKifuImage(kif.imgPath),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        margin,
-                        _titlePaddingTop,
-                        margin,
-                        _titlePaddingBottom,
-                      ),
-                      child: Text(
-                        kif.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.left,
-                        style: _titleStyle,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            if (mode == AppMode.delete)
-              Positioned(
-                top: 0,
-                left: 0,
-                child: _buildBadge(),
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _handleTap(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: boardSize,
+                height: boardSize,
+                child: _buildBoard(),
               ),
-            if (mode == AppMode.edit)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: _buildBadge(),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: boardSize,
+                height: 18,
+                child: Text(
+                  kif.title.isEmpty ? '' : kif.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.left,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    fontWeight: FontWeight.bold,
+                    color: KifTileStyle.primaryText,
+                  ),
+                ),
               ),
-            if (mode == AppMode.normal && kif.isPendingSend)
-              const Positioned(
-                top: 6,
-                right: 6,
-                child: _PendingSendBadge(),
+              const SizedBox(height: 3),
+              SizedBox(
+                width: boardSize,
+                height: 15,
+                child: Text(
+                  _detailFirstLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.left,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.25,
+                    color: KifTileStyle.secondaryText,
+                  ),
+                ),
               ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

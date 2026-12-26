@@ -58,7 +58,7 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('削除モードのグリッドはチェックボックスで選択状態を表示する', (tester) async {
+  testWidgets('削除モードのグリッドは左上の丸チェックと青い枠で選択状態を表示する', (tester) async {
     await pumpWidget(
       tester,
       KifGridItem(
@@ -69,7 +69,22 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    final selectedCircle = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_select_1')),
+    );
+    final selectedDecoration = selectedCircle.decoration! as BoxDecoration;
+    expect(selectedDecoration.shape, BoxShape.circle);
+    expect(selectedDecoration.color, const Color(0xFF0071E3));
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    final selectedBoard = tester.widget<Container>(
+      find.byKey(const ValueKey('board_1')),
+    );
+    final selectedBorder =
+        (selectedBoard.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    expect(selectedBorder.top.color, const Color(0xFF0071E3));
+    expect(selectedBorder.top.width, 3.0);
 
     await pumpWidget(
       tester,
@@ -81,6 +96,24 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    final unselectedCircle = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_select_1')),
+    );
+    final unselectedDecoration =
+        unselectedCircle.decoration! as BoxDecoration;
+    expect(unselectedDecoration.shape, BoxShape.circle);
+    expect(
+      unselectedDecoration.color,
+      const Color(0xB3FFFFFF),
+    );
+    expect(find.byIcon(Icons.check), findsNothing);
+
+    final unselectedBoard = tester.widget<Container>(
+      find.byKey(const ValueKey('board_1')),
+    );
+    final unselectedBorder =
+        (unselectedBoard.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    expect(unselectedBorder.top.width, 1.5);
   });
 }
