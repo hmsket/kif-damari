@@ -598,8 +598,8 @@ class KifListWidgetState extends State<KifListWidget>
             ),
           ),
           style: OutlinedButton.styleFrom(
-            backgroundColor: KifTileStyle.appleBlue,
-            foregroundColor: Colors.white,
+            backgroundColor: KifTileStyle.background,
+            foregroundColor: KifTileStyle.secondaryText,
             side: BorderSide.none,
             elevation: 0,
             shape: const StadiumBorder(),

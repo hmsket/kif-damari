@@ -336,7 +336,7 @@ void main() {
     expect(delegate.crossAxisCount, 4);
   });
 
-  testWidgets('空タブの「棋譜を追加する」は青ピルボタン', (tester) async {
+  testWidgets('空タブの「棋譜を追加する」は白背景・非選択タブ文字色のボタン', (tester) async {
     final emptyKifDao = _FakeKifDao({1: [], 2: []});
     await _pumpHomePage(tester, kifDao: emptyKifDao);
 
@@ -345,11 +345,11 @@ void main() {
     final button = tester.widget<OutlinedButton>(buttonFinder);
     expect(
       button.style!.backgroundColor!.resolve(<WidgetState>{}),
-      const Color(0xFF0071E3),
+      const Color(0xFFFFFFFF),
     );
     expect(
       button.style!.foregroundColor!.resolve(<WidgetState>{}),
-      Colors.white,
+      const Color(0xFF6E6E73),
     );
   });
 }
