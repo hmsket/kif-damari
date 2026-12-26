@@ -15,7 +15,7 @@ name: opencode
 #
 # モデルは OpenCode Go (2026-11-24 課金開始) の2段フォールバック:
 #   1段目: opencode-go/deepseek-v4.1-flash (DeepSeek V4.1 Flash, Go)
-#   2段目: opencode-go/hungerg-free (HungerG Free, Go)
+#   2段目: opencode-go/hy4 (Hy4, Go) ※2026-12-25 hungerg-free消滅のため戻した
 # どちらも学習なし・ZDR (保持0日)。HungerG Free は期間限定の無料モデルで
 # Go の共有枠を消費しない。プロモ終了で消えた場合は2段目が失敗するので、
 # その時は2段目を opencode-go/hy4 (Hy4, Go) に戻すこと。
@@ -38,6 +38,9 @@ name: opencode
 # 無料枠が上限 (429) のとき OpenCode は長時間リトライし続けるため、
 # 各段に制限時間 (25分) を付けて見切り、次段へ切り替える。
 # 公開リポジトリなので、起動できるのはリポジトリ所有者 (hmsket) のコメントだけに制限する。
+# 【2026-12-25 ループ事故】contains '/opencode' はエラー文中の
+# https://opencode.ai/... にも一致し、エラーコメントが次のrunを呼ぶ
+# 無限ループになった (PR #380に約2500コメント)。エラー文で始まるコメントは起動から除外すること。
 
 on:
   issue_comment:
@@ -50,7 +53,9 @@ jobs:
     if: >-
       github.event.comment.user.login == 'hmsket' &&
       (contains(github.event.comment.body, '/oc') ||
-       contains(github.event.comment.body, '/opencode'))
+       contains(github.event.comment.body, '/opencode')) &&
+      !startsWith(github.event.comment.body, 'APIError:') &&
+      !startsWith(github.event.comment.body, 'Model not found:')
     outputs:
       pushed: ${{ steps.detect_push.outputs.pushed }}
       branch: ${{ steps.detect_push.outputs.branch }}
@@ -115,7 +120,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.OPENCODE_PAT }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          MODEL: opencode-go/hungerg-free
+          MODEL: opencode-go/hy4
           USE_GITHUB_TOKEN: 'true'
 
       # push 検知 (ci-build ジョブへの出力)。対象は opencode/ で始まるブランチのみ。
