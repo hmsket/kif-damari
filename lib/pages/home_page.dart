@@ -33,7 +33,7 @@ import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
-import 'package:kifdamari/widgets/kif_search_result_item.dart';
+import 'package:kifdamari/widgets/kif_list_item.dart';
 import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
@@ -343,25 +343,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         itemCount: results.length,
         itemBuilder: (context, index) {
           final kif = results[index];
-          return KifSearchResultItem(
+          return KifGridItem(
             key: ValueKey('search_${kif.id}'),
             kif: kif,
-            tabTitle: _searchTabTitles[kif.tabId] ?? '',
+            mode: AppMode.normal,
+            onRefresh: _refresh,
             onTap: () => _openSearchResult(kif),
-            isGrid: true,
           );
         },
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 12),
       itemCount: results.length,
       itemBuilder: (context, index) {
         final kif = results[index];
-        return KifSearchResultItem(
+        return KifListItem(
           key: ValueKey('search_${kif.id}'),
           kif: kif,
-          tabTitle: _searchTabTitles[kif.tabId] ?? '',
+          mode: AppMode.normal,
+          onRefresh: _refresh,
           onTap: () => _openSearchResult(kif),
         );
       },

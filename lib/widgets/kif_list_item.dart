@@ -15,6 +15,9 @@ class KifListItem extends StatelessWidget {
   final bool isSelected;
   final ValueChanged<bool?>? onChanged;
 
+  /// 通常モードでカードをタップしたときの処理を差し替える。
+  final VoidCallback? onTap;
+
   const KifListItem({
     super.key,
     required this.kif,
@@ -23,6 +26,7 @@ class KifListItem extends StatelessWidget {
     this.index,
     this.isSelected = false,
     this.onChanged,
+    this.onTap,
   });
 
   @override
@@ -53,6 +57,11 @@ class KifListItem extends StatelessWidget {
           } else if (mode == AppMode.edit) {
             showEditKifDialog(context, kif, onRefresh);
           } else if (mode == AppMode.normal) {
+            final tap = onTap;
+            if (tap != null) {
+              tap();
+              return;
+            }
             Navigator.push(
               context,
               MaterialPageRoute(
