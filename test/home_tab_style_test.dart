@@ -127,6 +127,12 @@ void main() {
   testWidgets('選択中タブはグレーピル＋黒太字で、下線がない', (tester) async {
     await _pumpHomePage(tester);
 
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, const Color(0xFFF5F5F7));
+    expect(
+      HomeTabIndicatorDecoration.backgroundColor,
+      scaffold.backgroundColor,
+    );
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,

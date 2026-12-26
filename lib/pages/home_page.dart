@@ -46,7 +46,7 @@ enum AppMode { normal, edit, sort, delete }
 class HomeTabIndicatorDecoration extends Decoration {
   const HomeTabIndicatorDecoration();
 
-  static const Color backgroundColor = Color(0xFFF5F5F7);
+  static const Color backgroundColor = KifTileStyle.contentBackground;
   static const Color underlineColor = Color(0xFF1D1D1F);
   static const double topRadius = 12.0;
   static const double underlineHeight = 3.0;
