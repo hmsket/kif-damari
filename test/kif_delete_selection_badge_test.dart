@@ -58,7 +58,7 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('削除モードのグリッドは左上の丸チェックと青い枠で選択状態を表示する', (tester) async {
+  testWidgets('削除モードのグリッドは左上の丸チェックと選択カードの青い枠で選択状態を表示する', (tester) async {
     await pumpWidget(
       tester,
       KifGridItem(
@@ -77,11 +77,11 @@ void main() {
     expect(selectedDecoration.color, const Color(0xFF0071E3));
     expect(find.byIcon(Icons.check), findsOneWidget);
 
-    final selectedBoard = tester.widget<Container>(
-      find.byKey(const ValueKey('board_1')),
+    final selectedCard = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
     );
     final selectedBorder =
-        (selectedBoard.foregroundDecoration! as BoxDecoration).border!
+        (selectedCard.foregroundDecoration! as BoxDecoration).border!
             as Border;
     expect(selectedBorder.top.color, const Color(0xFF0071E3));
     expect(selectedBorder.top.width, 3.0);
@@ -108,9 +108,13 @@ void main() {
     );
     expect(find.byIcon(Icons.check), findsNothing);
 
-    final unselectedBoard = tester.widget<Container>(
-      find.byKey(const ValueKey('board_1')),
+    final unselectedCard = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
     );
-    expect(unselectedBoard.foregroundDecoration, isNull);
+    final unselectedBorder =
+        (unselectedCard.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    expect(unselectedBorder.top.width, 1.0);
+    expect(unselectedBorder.top.color, const Color(0xFFD2D2D7));
   });
 }

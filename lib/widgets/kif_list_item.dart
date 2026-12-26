@@ -135,8 +135,9 @@ class _PendingSendBadge extends StatelessWidget {
 
 /// ホームのグリッド表示用の盤タイル（盤サムネイル + タイトル + 詳細1行）
 class KifGridItem extends StatelessWidget {
-  static const double textAreaHeight = 44.0;
-  static const double _thumbnailRadius = 10.0;
+  /// 盤の下のテキスト領域（上10 + タイトル18 + 間隔4 + 詳細15 + 下12）。
+  static const double textAreaHeight = 59.0;
+  static const double _cardRadius = 12.0;
 
   final KifEntity kif;
   final AppMode mode;
@@ -224,22 +225,9 @@ class KifGridItem extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Container(
+        SizedBox.expand(
           key: ValueKey('board_${kif.id}'),
-          // 選択中だけ青い選択枠を付け、通常のサムネイルには枠線を付けない。
-          foregroundDecoration: selected
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(_thumbnailRadius),
-                  border: Border.all(
-                    color: KifTileStyle.appleBlue,
-                    width: 3.0,
-                  ),
-                )
-              : null,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_thumbnailRadius),
-            child: _buildBoardImage(),
-          ),
+          child: _buildBoardImage(),
         ),
         if (isDelete)
           Positioned(
@@ -279,53 +267,79 @@ class KifGridItem extends StatelessWidget {
         if (maxHeight.isFinite) {
           boardSize = math.min(maxWidth, math.max(0, maxHeight - textAreaHeight));
         }
+        final bool selected = mode == AppMode.delete && isSelected;
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _handleTap(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: boardSize,
-                height: boardSize,
-                child: _buildBoard(),
+          child: Container(
+            key: ValueKey('kif_card_${kif.id}'),
+            decoration: BoxDecoration(
+              color: KifTileStyle.background,
+              borderRadius: BorderRadius.circular(_cardRadius),
+            ),
+            // カード外周に枠線を描く（選択中は青い太枠）。
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(_cardRadius),
+              border: Border.all(
+                color: selected
+                    ? KifTileStyle.appleBlue
+                    : KifTileStyle.cardBorder,
+                width: selected ? 3.0 : 1.0,
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: boardSize,
-                height: 18,
-                child: Text(
-                  kif.title.isEmpty ? '' : kif.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.left,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.3,
-                    fontWeight: FontWeight.bold,
-                    color: KifTileStyle.primaryText,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: boardSize,
+                  height: boardSize,
+                  child: _buildBoard(),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 18,
+                        child: Text(
+                          kif.title.isEmpty ? '' : kif.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.3,
+                            fontWeight: FontWeight.bold,
+                            color: KifTileStyle.primaryText,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: 15,
+                        child: Text(
+                          _detailFirstLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.25,
+                            color: KifTileStyle.secondaryText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              SizedBox(
-                width: boardSize,
-                height: 15,
-                child: Text(
-                  _detailFirstLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.left,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    height: 1.25,
-                    color: KifTileStyle.secondaryText,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

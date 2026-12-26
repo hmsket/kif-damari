@@ -28,14 +28,14 @@ void main() {
     await Hive.openBox('settings_box');
   });
 
-  testWidgets('盤タイルのタイトル・詳細が盤の左端に揃い、詳細は1行目だけ表示する', (tester) async {
+  testWidgets('盤タイルカードのタイトル・詳細が内側の余白に揃い、詳細は1行目だけ表示する', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Center(
             child: SizedBox(
               width: 180,
-              height: 224,
+              height: 239,
               child: KifGridItem(
                 kif: _kif(detail: '対局者：先手 vs 後手\n棋戦：テスト対局'),
                 mode: AppMode.normal,
@@ -54,17 +54,31 @@ void main() {
     });
     await tester.pump();
 
+    final cardRect = tester.getRect(find.byKey(const ValueKey('kif_card_1')));
+    final cardContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
+    );
+    final cardDecoration =
+        cardContainer.foregroundDecoration! as BoxDecoration;
+    expect(cardDecoration.borderRadius, BorderRadius.circular(12));
+    final cardBorder = cardDecoration.border! as Border;
+    expect(cardBorder.top.width, 1.0);
+    expect(cardBorder.top.color, const Color(0xFFD2D2D7));
+
     final boardRect = tester.getRect(find.byKey(const ValueKey('board_1')));
     final thumbnailRect = tester.getRect(find.byType(Image));
     expect(thumbnailRect.width, moreOrLessEquals(180, epsilon: 0.01));
     expect(thumbnailRect.height, moreOrLessEquals(180, epsilon: 0.01));
-    expect(thumbnailRect.left, moreOrLessEquals(boardRect.left, epsilon: 0.01));
-    expect(thumbnailRect.top, moreOrLessEquals(boardRect.top, epsilon: 0.01));
+    expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
+    expect(boardRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(boardRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
 
     final titleFinder = find.text('テスト棋譜');
     final titleRect = tester.getRect(titleFinder);
-    expect(titleRect.left, moreOrLessEquals(boardRect.left, epsilon: 0.01));
-    expect(titleRect.right, moreOrLessEquals(boardRect.right, epsilon: 0.01));
+    expect(titleRect.left, moreOrLessEquals(cardRect.left + 12, epsilon: 0.01));
+    expect(titleRect.right, moreOrLessEquals(cardRect.right - 12, epsilon: 0.01));
+    expect(titleRect.top, moreOrLessEquals(thumbnailRect.bottom + 10, epsilon: 0.01));
 
     final title = tester.widget<Text>(titleFinder);
     expect(title.maxLines, 1);
@@ -75,8 +89,8 @@ void main() {
 
     final detailFinder = find.text('対局者：先手 vs 後手');
     final detailRect = tester.getRect(detailFinder);
-    expect(detailRect.left, moreOrLessEquals(boardRect.left, epsilon: 0.01));
-    expect(detailRect.right, moreOrLessEquals(boardRect.right, epsilon: 0.01));
+    expect(detailRect.left, moreOrLessEquals(cardRect.left + 12, epsilon: 0.01));
+    expect(detailRect.right, moreOrLessEquals(cardRect.right - 12, epsilon: 0.01));
     expect(find.text('棋戦：テスト対局'), findsNothing);
 
     final detail = tester.widget<Text>(detailFinder);
@@ -95,7 +109,7 @@ void main() {
             children: [
               SizedBox(
                 width: 150,
-                height: 194,
+                height: 209,
                 child: KifGridItem(
                   key: const ValueKey('with_detail'),
                   kif: _kif(detail: '先手 vs 後手'),
@@ -105,7 +119,7 @@ void main() {
               ),
               SizedBox(
                 width: 150,
-                height: 194,
+                height: 209,
                 child: KifGridItem(
                   key: const ValueKey('without_detail'),
                   kif: _kif(detail: ''),

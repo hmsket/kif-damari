@@ -95,15 +95,15 @@ void main() {
     expect(delegate.crossAxisSpacing, 10);
     expect(
       delegate.mainAxisExtent,
-      moreOrLessEquals(179 + 44, epsilon: 0.01),
+      moreOrLessEquals(179 + 59, epsilon: 0.01),
     );
 
     final card = find.byKey(const ValueKey('grid_1'));
     final cardRect = tester.getRect(card);
     expect(cardRect.width, moreOrLessEquals(179, epsilon: 0.01));
-    expect(cardRect.height, moreOrLessEquals(223, epsilon: 0.01));
+    expect(cardRect.height, moreOrLessEquals(238, epsilon: 0.01));
 
-    // 盤サムネイルはタイル幅いっぱいの正方形。
+    // 盤サムネイルはカード幅いっぱいの正方形（カードは角丸で枠線つき）。
     final thumbnail = find.descendant(
       of: card,
       matching: find.byType(Image),
@@ -114,13 +114,29 @@ void main() {
     expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
     expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
 
+    final cardContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
+    );
+    final cardDecoration =
+        cardContainer.foregroundDecoration! as BoxDecoration;
+    final cardBorder = cardDecoration.border! as Border;
+    expect(cardDecoration.borderRadius, BorderRadius.circular(12));
+    expect(cardBorder.top.width, 1.0);
+    expect(cardBorder.top.color, const Color(0xFFD2D2D7));
+
     final title = find.descendant(
       of: card,
       matching: find.text('棋譜A'),
     );
     final titleRect = tester.getRect(title);
-    expect(titleRect.left, moreOrLessEquals(thumbnailRect.left, epsilon: 0.01));
-    expect(titleRect.right, moreOrLessEquals(thumbnailRect.right, epsilon: 0.01));
+    expect(
+      titleRect.left,
+      moreOrLessEquals(cardRect.left + 12, epsilon: 0.01),
+    );
+    expect(
+      titleRect.right,
+      moreOrLessEquals(cardRect.right - 12, epsilon: 0.01),
+    );
     expect(titleRect.top, greaterThan(thumbnailRect.bottom));
 
     final cardCenter = tester.getCenter(card).dx;
