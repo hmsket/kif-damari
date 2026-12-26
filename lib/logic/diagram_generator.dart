@@ -11,6 +11,9 @@ class DiagramGenerator {
   static const double boardOuterStrokeWidth = 6.0;
   static const double cellSize = boardSize / 9;
 
+  /// 盤面（サムネイル）の木目調の背景色。文字が読みやすい薄めの色。
+  static const Color boardBackgroundColor = Color(0xFFF3E4C6);
+
   /// 駒文字のサイズ（マスに対する比率）。
   /// 元の 0.8 の約92%に調整する。
   static const double pieceFontSizeRatio = 0.8 * 0.92;
@@ -19,8 +22,8 @@ class DiagramGenerator {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
-    // 背景を白で塗りつぶす
-    final bgPaint = Paint()..color = Colors.white;
+    // 盤面の背景を薄い木目の色で塗りつぶす
+    final bgPaint = Paint()..color = boardBackgroundColor;
     canvas.drawRect(const Rect.fromLTWH(0, 0, totalSize, totalSize), bgPaint);
 
     // これ以降の描画をすべて余白分だけ右下にずらす
