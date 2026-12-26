@@ -103,12 +103,11 @@ void main() {
     expect(cardRect.width, moreOrLessEquals(179, epsilon: 0.01));
     expect(cardRect.height, moreOrLessEquals(238, epsilon: 0.01));
 
-    // 盤サムネイルはカード幅いっぱいの正方形（カードは角丸で枠線つき）。
-    final thumbnail = find.descendant(
-      of: card,
-      matching: find.byType(Image),
+    // 盤サムネイルは余白を切り落としてタイル幅いっぱいの正方形にし、
+    // カードは盤の下のキャプション部分だけに枠線をもつ。
+    final thumbnailRect = tester.getRect(
+      find.byKey(const ValueKey('board_1')),
     );
-    final thumbnailRect = tester.getRect(thumbnail);
     expect(thumbnailRect.width, moreOrLessEquals(179, epsilon: 0.01));
     expect(thumbnailRect.height, moreOrLessEquals(179, epsilon: 0.01));
     expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
@@ -116,8 +115,8 @@ void main() {
 
     final caption = tester.getRect(find.byKey(const ValueKey('kif_caption_1')));
     expect(caption.top, moreOrLessEquals(thumbnailRect.bottom, epsilon: 0.01));
-    expect(caption.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
-    expect(caption.right, moreOrLessEquals(cardRect.right, epsilon: 0.01));
+    expect(caption.left, moreOrLessEquals(thumbnailRect.left, epsilon: 0.01));
+    expect(caption.right, moreOrLessEquals(thumbnailRect.right, epsilon: 0.01));
     expect(caption.height, moreOrLessEquals(59, epsilon: 0.01));
 
     final cardContainer = tester.widget<Container>(
@@ -128,13 +127,18 @@ void main() {
       find.byKey(const ValueKey('kif_caption_1')),
     );
     final captionDecoration =
-        captionContainer.decoration! as BoxDecoration;
+        captionContainer.foregroundDecoration! as BoxDecoration;
     final captionBorder = captionDecoration.border! as Border;
     expect(captionDecoration.borderRadius, const BorderRadius.vertical(
       bottom: Radius.circular(10),
     ));
-    expect(captionBorder.top.width, 1.0);
-    expect(captionBorder.top.color, const Color(0xFFD2D2D7));
+    expect(captionBorder.top.style, BorderStyle.none);
+    expect(captionBorder.left.width, 1.0);
+    expect(captionBorder.left.color, const Color(0xFFD2D2D7));
+    expect(captionBorder.right.width, 1.0);
+    expect(captionBorder.right.color, const Color(0xFFD2D2D7));
+    expect(captionBorder.bottom.width, 1.0);
+    expect(captionBorder.bottom.color, const Color(0xFFD2D2D7));
 
     final title = find.descendant(
       of: card,
@@ -153,7 +157,7 @@ void main() {
 
     final cardCenter = tester.getCenter(card).dx;
     expect(
-      tester.getCenter(thumbnail).dx,
+      thumbnailRect.center.dx,
       moreOrLessEquals(cardCenter, epsilon: 0.01),
     );
   });

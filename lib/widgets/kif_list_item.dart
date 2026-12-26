@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/dialogs/edit_kif_dialog.dart';
+import 'package:kifdamari/logic/diagram_generator.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/pages/kif_viewer_page.dart';
 import 'package:kifdamari/widgets/circular_icon_background.dart';
@@ -185,14 +186,28 @@ class KifGridItem extends StatelessWidget {
   }
 
   Widget _buildBoardImage() {
+    Widget image;
     final imgPath = kif.imgPath;
     if (imgPath != null && imgPath.isNotEmpty) {
       final file = File(imgPath);
       if (file.existsSync()) {
-        return Image.file(file, fit: BoxFit.cover);
+        image = Image.file(file, fit: BoxFit.cover);
+      } else {
+        image = Image.asset('assets/images/initial.png', fit: BoxFit.cover);
       }
+    } else {
+      image = Image.asset('assets/images/initial.png', fit: BoxFit.cover);
     }
-    return Image.asset('assets/images/initial.png', fit: BoxFit.cover);
+
+    // サムネイル画像の余白（盤枠の外側）を切り落とし、盤の外枠線が
+    // タイルの左右端に来るようにする。こうすることで下のキャプション枠の
+    // 左右線が盤の左右の線と一致する。
+    return ClipRect(
+      child: Transform.scale(
+        scale: DiagramGenerator.totalSize / DiagramGenerator.boardSize,
+        child: image,
+      ),
+    );
   }
 
   Widget _buildSelectionCircle(bool selected) {
@@ -299,18 +314,28 @@ class KifGridItem extends StatelessWidget {
                   child: _buildBoard(),
                 ),
                 // 盤の直下に、盤の左右端とつながる枠を描く。
+                // 上辺は盤の下辺に接しているため描かない。
                 Container(
                   key: ValueKey('kif_caption_${kif.id}'),
-                  decoration: selected
+                  foregroundDecoration: selected
                       ? null
                       : BoxDecoration(
-                          color: KifTileStyle.background,
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(_cardRadius),
                           ),
-                          border: Border.all(
-                            color: KifTileStyle.cardBorder,
-                            width: 1.0,
+                          border: const Border(
+                            left: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: 1.0,
+                            ),
+                            right: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: 1.0,
+                            ),
+                            bottom: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: 1.0,
+                            ),
                           ),
                         ),
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
