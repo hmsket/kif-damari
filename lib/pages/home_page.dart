@@ -41,65 +41,6 @@ import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
 
-/// 選択中タブを、上角だけ丸めた #F5F5F7 背景と
-/// 下端いっぱいの #1D1D1F 下線で描くインジケーター。
-class HomeTabIndicatorDecoration extends Decoration {
-  const HomeTabIndicatorDecoration();
-
-  static const Color backgroundColor = KifTileStyle.contentBackground;
-  static const Color underlineColor = Color(0xFF1D1D1F);
-  static const double topRadius = 12.0;
-  static const double underlineHeight = 3.0;
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) {
-    return _HomeTabIndicatorPainter();
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is HomeTabIndicatorDecoration;
-
-  @override
-  int get hashCode => runtimeType.hashCode;
-}
-
-class _HomeTabIndicatorPainter extends BoxPainter {
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final size = configuration.size;
-    if (size == null) return;
-    final rect = offset & size;
-
-    final backgroundRRect = RRect.fromRectAndCorners(
-      rect,
-      topLeft: const Radius.circular(
-        HomeTabIndicatorDecoration.topRadius,
-      ),
-      topRight: const Radius.circular(
-        HomeTabIndicatorDecoration.topRadius,
-      ),
-    );
-    canvas.drawRRect(
-      backgroundRRect,
-      Paint()..color = HomeTabIndicatorDecoration.backgroundColor,
-    );
-
-    final underlineRect = Rect.fromLTRB(
-      rect.left,
-      rect.bottom - HomeTabIndicatorDecoration.underlineHeight,
-      rect.right,
-      rect.bottom,
-    );
-    if (underlineRect.height > 0 && underlineRect.width > 0) {
-      canvas.drawRect(
-        underlineRect,
-        Paint()..color = HomeTabIndicatorDecoration.underlineColor,
-      );
-    }
-  }
-}
-
 class HomePage extends StatefulWidget {
   /// テストから差し替えられるタブ DAO。
   final TabDao? tabDao;
@@ -1363,9 +1304,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
-                        // 選択中タブは #F5F5F7 背景（上角のみ角丸）＋
-                        // 下端いっぱいの黒下線。未選択は白背景・グレー文字。
-                        labelColor: KifTileStyle.primaryText,
+                        // 選択中タブは #333333 背景の角丸バッジ＋白文字で表示し、
+                        // 未選択は白背景・グレー文字。
+                        labelColor: Colors.white,
                         unselectedLabelColor: KifTileStyle.secondaryText,
                         labelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.bold)
@@ -1373,9 +1314,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
-                        indicator: const HomeTabIndicatorDecoration(),
+                        indicator: BoxDecoration(
+                          color: const Color(0xFF333333),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                         indicatorSize: TabBarIndicatorSize.tab,
-                        indicatorPadding: EdgeInsets.zero,
+                        indicatorPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
                         // 押下時の波紋・ハイライト（影）は表示しない。
                         splashFactory: NoSplash.splashFactory,
                         overlayColor: const WidgetStatePropertyAll<Color>(

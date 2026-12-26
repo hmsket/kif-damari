@@ -72,18 +72,12 @@ TextStyle _tabTextStyle(WidgetTester tester, String title) {
 void _expectSelectedPill(WidgetTester tester) {
   final tabBar = _tabBar(tester);
 
-  // 選択中タブは上角だけ丸めた #F5F5F7 背景＋全面の黒下線で表示する。
-  expect(tabBar.indicator, isA<HomeTabIndicatorDecoration>());
-  expect(
-    HomeTabIndicatorDecoration.backgroundColor,
-    const Color(0xFFF5F5F7),
-  );
-  expect(
-    HomeTabIndicatorDecoration.underlineColor,
-    const Color(0xFF1D1D1F),
-  );
-  expect(HomeTabIndicatorDecoration.topRadius, 12.0);
-  expect(HomeTabIndicatorDecoration.underlineHeight, 3.0);
+  // 青い下線インジケーターではなく、黒っぽい角丸バッジを使う。
+  expect(tabBar.indicator, isNot(isA<UnderlineTabIndicator>()));
+  expect(tabBar.indicator, isA<BoxDecoration>());
+  final decoration = tabBar.indicator! as BoxDecoration;
+  expect(decoration.color, const Color(0xFF333333));
+  expect(decoration.borderRadius, BorderRadius.circular(18));
 
   // タブ下の区切り線も表示しない。
   expect(tabBar.dividerColor, Colors.transparent);
@@ -95,7 +89,7 @@ void _expectSelectedAndUnselected(
   required String unselected,
 }) {
   final selectedStyle = _tabTextStyle(tester, selected);
-  expect(selectedStyle.color, const Color(0xFF1D1D1F));
+  expect(selectedStyle.color, Colors.white);
   expect(selectedStyle.fontWeight, FontWeight.bold);
 
   final unselectedStyle = _tabTextStyle(tester, unselected);
@@ -129,10 +123,6 @@ void main() {
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, const Color(0xFFF5F5F7));
-    expect(
-      HomeTabIndicatorDecoration.backgroundColor,
-      scaffold.backgroundColor,
-    );
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,
