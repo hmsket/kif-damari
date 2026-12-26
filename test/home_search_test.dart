@@ -9,6 +9,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/kif_list_item.dart';
 
 class _FakeTabDao extends TabDao {
   @override
@@ -169,11 +170,25 @@ void main() {
     await _search(tester, 'geo');
 
     expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(KifGridItem), findsNWidgets(3));
     expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
-    expect(find.text('タブA'), findsOneWidget);
-    expect(find.text('タブB'), findsNWidgets(2));
+    expect(find.text('タブA'), findsNothing);
+    expect(find.text('タブB'), findsNothing);
+  });
+
+  testWidgets('詳細設定ではホームと同じ詳細カードで表示しタブ名を出さない', (tester) async {
+    await _pumpHomePage(tester);
+
+    await _search(tester, 'geo');
+
+    expect(find.byType(KifListItem), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
+    expect(find.text('タブA'), findsNothing);
+    expect(find.text('タブB'), findsNothing);
   });
 
   testWidgets('検索中はタブバーを隠し閉じると元に戻る', (tester) async {
