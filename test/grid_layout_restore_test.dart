@@ -114,15 +114,27 @@ void main() {
     expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
     expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
 
+    final caption = tester.getRect(find.byKey(const ValueKey('kif_caption_1')));
+    expect(caption.top, moreOrLessEquals(thumbnailRect.bottom, epsilon: 0.01));
+    expect(caption.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(caption.right, moreOrLessEquals(cardRect.right, epsilon: 0.01));
+    expect(caption.height, moreOrLessEquals(59, epsilon: 0.01));
+
     final cardContainer = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
     );
-    final cardDecoration =
-        cardContainer.foregroundDecoration! as BoxDecoration;
-    final cardBorder = cardDecoration.border! as Border;
-    expect(cardDecoration.borderRadius, BorderRadius.circular(12));
-    expect(cardBorder.top.width, 1.0);
-    expect(cardBorder.top.color, const Color(0xFFD2D2D7));
+    expect(cardContainer.foregroundDecoration, isNull);
+    final captionContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    final captionDecoration =
+        captionContainer.decoration! as BoxDecoration;
+    final captionBorder = captionDecoration.border! as Border;
+    expect(captionDecoration.borderRadius, const BorderRadius.vertical(
+      bottom: Radius.circular(10),
+    ));
+    expect(captionBorder.top.width, 1.0);
+    expect(captionBorder.top.color, const Color(0xFFD2D2D7));
 
     final title = find.descendant(
       of: card,

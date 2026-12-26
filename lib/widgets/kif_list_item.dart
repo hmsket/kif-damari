@@ -137,7 +137,7 @@ class _PendingSendBadge extends StatelessWidget {
 class KifGridItem extends StatelessWidget {
   /// 盤の下のテキスト領域（上10 + タイトル18 + 間隔4 + 詳細15 + 下12）。
   static const double textAreaHeight = 59.0;
-  static const double _cardRadius = 12.0;
+  static const double _cardRadius = 10.0;
 
   final KifEntity kif;
   final AppMode mode;
@@ -278,16 +278,16 @@ class KifGridItem extends StatelessWidget {
               color: KifTileStyle.background,
               borderRadius: BorderRadius.circular(_cardRadius),
             ),
-            // カード外周に枠線を描く（選択中は青い太枠）。
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_cardRadius),
-              border: Border.all(
-                color: selected
-                    ? KifTileStyle.appleBlue
-                    : KifTileStyle.cardBorder,
-                width: selected ? 3.0 : 1.0,
-              ),
-            ),
+            // 選択中だけカード全体に青い太枠を描く（通常時は盤の下だけ）。
+            foregroundDecoration: selected
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(_cardRadius),
+                    border: Border.all(
+                      color: KifTileStyle.appleBlue,
+                      width: 3.0,
+                    ),
+                  )
+                : null,
             clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,9 +298,22 @@ class KifGridItem extends StatelessWidget {
                   height: boardSize,
                   child: _buildBoard(),
                 ),
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                // 盤の直下に、盤の左右端とつながる枠を描く。
+                Container(
+                  key: ValueKey('kif_caption_${kif.id}'),
+                  decoration: selected
+                      ? null
+                      : BoxDecoration(
+                          color: KifTileStyle.background,
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(_cardRadius),
+                          ),
+                          border: Border.all(
+                            color: KifTileStyle.cardBorder,
+                            width: 1.0,
+                          ),
+                        ),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,

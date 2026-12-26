@@ -58,21 +58,33 @@ void main() {
     final cardContainer = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
     );
-    final cardDecoration =
-        cardContainer.foregroundDecoration! as BoxDecoration;
-    expect(cardDecoration.borderRadius, BorderRadius.circular(12));
-    final cardBorder = cardDecoration.border! as Border;
-    expect(cardBorder.top.width, 1.0);
-    expect(cardBorder.top.color, const Color(0xFFD2D2D7));
+    // 盤面側には枠を付けず、盤の下のキャプション部分だけに枠を付ける。
+    expect(cardContainer.foregroundDecoration, isNull);
+    final captionContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    final captionDecoration =
+        captionContainer.decoration! as BoxDecoration;
+    expect(
+      captionDecoration.borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(10)),
+    );
+    final captionBorder = captionDecoration.border! as Border;
+    expect(captionBorder.top.width, 1.0);
+    expect(captionBorder.top.color, const Color(0xFFD2D2D7));
 
     final boardRect = tester.getRect(find.byKey(const ValueKey('board_1')));
     final thumbnailRect = tester.getRect(find.byType(Image));
+    final captionRect = tester.getRect(find.byKey(const ValueKey('kif_caption_1')));
     expect(thumbnailRect.width, moreOrLessEquals(180, epsilon: 0.01));
     expect(thumbnailRect.height, moreOrLessEquals(180, epsilon: 0.01));
     expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
     expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
     expect(boardRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
     expect(boardRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
+    expect(captionRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(captionRect.right, moreOrLessEquals(cardRect.right, epsilon: 0.01));
+    expect(captionRect.top, moreOrLessEquals(thumbnailRect.bottom, epsilon: 0.01));
 
     final titleFinder = find.text('テスト棋譜');
     final titleRect = tester.getRect(titleFinder);

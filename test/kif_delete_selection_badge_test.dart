@@ -85,6 +85,10 @@ void main() {
             as Border;
     expect(selectedBorder.top.color, const Color(0xFF0071E3));
     expect(selectedBorder.top.width, 3.0);
+    final selectedCaption = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    expect(selectedCaption.decoration, isNull);
 
     await pumpWidget(
       tester,
@@ -111,9 +115,12 @@ void main() {
     final unselectedCard = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
     );
+    expect(unselectedCard.foregroundDecoration, isNull);
+    final unselectedCaption = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
     final unselectedBorder =
-        (unselectedCard.foregroundDecoration! as BoxDecoration).border!
-            as Border;
+        (unselectedCaption.decoration! as BoxDecoration).border! as Border;
     expect(unselectedBorder.top.width, 1.0);
     expect(unselectedBorder.top.color, const Color(0xFFD2D2D7));
   });
