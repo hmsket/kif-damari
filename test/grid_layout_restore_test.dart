@@ -7,6 +7,7 @@ import 'package:kifdamari/database/dao/kif_dao.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/kif_list_item.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
 
 class _FakeKifDao extends KifDao {
@@ -123,6 +124,13 @@ void main() {
       find.byKey(const ValueKey('kif_card_1')),
     );
     expect(cardContainer.foregroundDecoration, isNull);
+    final cardDecoration =
+        cardContainer.decoration! as BoxDecoration;
+    // 上は角丸にせず、下角だけ丸める。
+    expect(
+      cardDecoration.borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(10)),
+    );
     final captionContainer = tester.widget<Container>(
       find.byKey(const ValueKey('kif_caption_1')),
     );
@@ -132,12 +140,13 @@ void main() {
     expect(captionDecoration.borderRadius, const BorderRadius.vertical(
       bottom: Radius.circular(10),
     ));
+    final expectedLineWidth = KifGridItem.boardLineWidthFor(179);
     expect(captionBorder.top.style, BorderStyle.none);
-    expect(captionBorder.left.width, 1.0);
+    expect(captionBorder.left.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.left.color, const Color(0xFFD2D2D7));
-    expect(captionBorder.right.width, 1.0);
+    expect(captionBorder.right.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.right.color, const Color(0xFFD2D2D7));
-    expect(captionBorder.bottom.width, 1.0);
+    expect(captionBorder.bottom.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.bottom.color, const Color(0xFFD2D2D7));
 
     final title = find.descendant(

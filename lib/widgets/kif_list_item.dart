@@ -200,14 +200,25 @@ class KifGridItem extends StatelessWidget {
     }
 
     // サムネイル画像の余白（盤枠の外側）を切り落とし、盤の外枠線が
-    // タイルの左右端に来るようにする。こうすることで下のキャプション枠の
-    // 左右線が盤の左右の線と一致する。
+    // タイルの左右端に来るようにする。外枠線の外側まで含めて切り出す
+    // ことで、下のキャプション枠の左右線が盤の左右の線と一致する。
+    final double boardWithStroke =
+        DiagramGenerator.boardSize + DiagramGenerator.boardOuterStrokeWidth;
     return ClipRect(
       child: Transform.scale(
-        scale: DiagramGenerator.totalSize / DiagramGenerator.boardSize,
+        scale: DiagramGenerator.totalSize / boardWithStroke,
         child: image,
       ),
     );
+  }
+
+  /// 盤タイルの幅 [boardSize] で表示したときの盤外枠線の太さ。
+  static double boardLineWidthFor(double boardSize) {
+    final double boardWithStroke =
+        DiagramGenerator.boardSize + DiagramGenerator.boardOuterStrokeWidth;
+    return DiagramGenerator.boardOuterStrokeWidth *
+        boardSize /
+        boardWithStroke;
   }
 
   Widget _buildSelectionCircle(bool selected) {
@@ -283,6 +294,7 @@ class KifGridItem extends StatelessWidget {
           boardSize = math.min(maxWidth, math.max(0, maxHeight - textAreaHeight));
         }
         final bool selected = mode == AppMode.delete && isSelected;
+        final double boardLineWidth = boardLineWidthFor(boardSize);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -291,12 +303,17 @@ class KifGridItem extends StatelessWidget {
             key: ValueKey('kif_card_${kif.id}'),
             decoration: BoxDecoration(
               color: KifTileStyle.background,
-              borderRadius: BorderRadius.circular(_cardRadius),
+              // 上は角丸にせず、キャプション側の下角だけ丸める。
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(_cardRadius),
+              ),
             ),
             // 選択中だけカード全体に青い太枠を描く（通常時は盤の下だけ）。
             foregroundDecoration: selected
                 ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(_cardRadius),
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(_cardRadius),
+                    ),
                     border: Border.all(
                       color: KifTileStyle.appleBlue,
                       width: 3.0,
@@ -323,18 +340,18 @@ class KifGridItem extends StatelessWidget {
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(_cardRadius),
                           ),
-                          border: const Border(
+                          border: Border(
                             left: BorderSide(
                               color: KifTileStyle.cardBorder,
-                              width: 1.0,
+                              width: boardLineWidth,
                             ),
                             right: BorderSide(
                               color: KifTileStyle.cardBorder,
-                              width: 1.0,
+                              width: boardLineWidth,
                             ),
                             bottom: BorderSide(
                               color: KifTileStyle.cardBorder,
-                              width: 1.0,
+                              width: boardLineWidth,
                             ),
                           ),
                         ),

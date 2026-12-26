@@ -60,6 +60,11 @@ void main() {
     );
     // 盤面側には枠を付けず、盤の下のキャプション部分だけに枠を付ける。
     expect(cardContainer.foregroundDecoration, isNull);
+    final cardDecoration = cardContainer.decoration! as BoxDecoration;
+    expect(
+      cardDecoration.borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(10)),
+    );
     final captionContainer = tester.widget<Container>(
       find.byKey(const ValueKey('kif_caption_1')),
     );
@@ -70,13 +75,14 @@ void main() {
       const BorderRadius.vertical(bottom: Radius.circular(10)),
     );
     final captionBorder = captionDecoration.border! as Border;
+    final expectedLineWidth = KifGridItem.boardLineWidthFor(180);
     // 上辺は盤の下辺に接しているため枠線なし。左右・下辺のみ。
     expect(captionBorder.top.style, BorderStyle.none);
-    expect(captionBorder.left.width, 1.0);
+    expect(captionBorder.left.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.left.color, const Color(0xFFD2D2D7));
-    expect(captionBorder.right.width, 1.0);
+    expect(captionBorder.right.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.right.color, const Color(0xFFD2D2D7));
-    expect(captionBorder.bottom.width, 1.0);
+    expect(captionBorder.bottom.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
     expect(captionBorder.bottom.color, const Color(0xFFD2D2D7));
 
     final boardRect = tester.getRect(find.byKey(const ValueKey('board_1')));

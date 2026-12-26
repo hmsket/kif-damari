@@ -8,6 +8,7 @@ class DiagramGenerator {
   static const double boardSize = 900.0;
   static const double margin = 20.0;
   static const double totalSize = boardSize + (margin * 2);
+  static const double boardOuterStrokeWidth = 6.0;
   static const double cellSize = boardSize / 9;
 
   /// 駒文字のサイズ（マスに対する比率）。
@@ -58,7 +59,7 @@ class DiagramGenerator {
   static void _drawBoardGrid(Canvas canvas) {
     final linePaint = Paint()
       ..color = Colors.black
-      ..strokeWidth = 6.0 
+      ..strokeWidth = boardOuterStrokeWidth
       ..style = PaintingStyle.stroke;
 
     // 外枠の描画
