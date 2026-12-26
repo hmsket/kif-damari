@@ -72,13 +72,18 @@ TextStyle _tabTextStyle(WidgetTester tester, String title) {
 void _expectSelectedPill(WidgetTester tester) {
   final tabBar = _tabBar(tester);
 
-  // 選択中タブは #F5F5F7 の角丸ピル＋黒い下線で表示する。
+  // 選択中タブは上角だけ丸めた #F5F5F7 背景＋全面の黒下線で表示する。
   expect(tabBar.indicator, isA<HomeTabIndicatorDecoration>());
   expect(
-    HomeTabIndicatorDecoration.pillColor,
+    HomeTabIndicatorDecoration.backgroundColor,
     const Color(0xFFF5F5F7),
   );
-  expect(HomeTabIndicatorDecoration.underlineColor, Colors.black);
+  expect(
+    HomeTabIndicatorDecoration.underlineColor,
+    const Color(0xFF1D1D1F),
+  );
+  expect(HomeTabIndicatorDecoration.topRadius, 12.0);
+  expect(HomeTabIndicatorDecoration.underlineHeight, 3.0);
 
   // タブ下の区切り線も表示しない。
   expect(tabBar.dividerColor, Colors.transparent);

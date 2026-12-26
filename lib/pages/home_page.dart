@@ -41,19 +41,15 @@ import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
 
-/// 選択中タブの #F5F5F7 角丸ピルと黒い下線を描くタブインジケーター。
+/// 選択中タブを、上角だけ丸めた #F5F5F7 背景と
+/// 下端いっぱいの #1D1D1F 下線で描くインジケーター。
 class HomeTabIndicatorDecoration extends Decoration {
   const HomeTabIndicatorDecoration();
 
-  static const Color pillColor = Color(0xFFF5F5F7);
-  static const Color underlineColor = Colors.black;
-  static const double pillRadius = 18.0;
-  static const EdgeInsets pillInset = EdgeInsets.symmetric(
-    horizontal: 4,
-    vertical: 6,
-  );
-  static const double underlineHeight = 2.0;
-  static const double underlineHorizontalInset = 10.0;
+  static const Color backgroundColor = Color(0xFFF5F5F7);
+  static const Color underlineColor = Color(0xFF1D1D1F);
+  static const double topRadius = 12.0;
+  static const double underlineHeight = 3.0;
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) {
@@ -75,24 +71,27 @@ class _HomeTabIndicatorPainter extends BoxPainter {
     if (size == null) return;
     final rect = offset & size;
 
-    final pillRect = HomeTabIndicatorDecoration.pillInset.deflateRect(rect);
-    if (pillRect.width > 0 && pillRect.height > 0) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          pillRect,
-          const Radius.circular(HomeTabIndicatorDecoration.pillRadius),
-        ),
-        Paint()..color = HomeTabIndicatorDecoration.pillColor,
-      );
-    }
+    final backgroundRRect = RRect.fromRectAndCorners(
+      rect,
+      topLeft: const Radius.circular(
+        HomeTabIndicatorDecoration.topRadius,
+      ),
+      topRight: const Radius.circular(
+        HomeTabIndicatorDecoration.topRadius,
+      ),
+    );
+    canvas.drawRRect(
+      backgroundRRect,
+      Paint()..color = HomeTabIndicatorDecoration.backgroundColor,
+    );
 
     final underlineRect = Rect.fromLTRB(
-      rect.left + HomeTabIndicatorDecoration.underlineHorizontalInset,
+      rect.left,
       rect.bottom - HomeTabIndicatorDecoration.underlineHeight,
-      rect.right - HomeTabIndicatorDecoration.underlineHorizontalInset,
+      rect.right,
       rect.bottom,
     );
-    if (underlineRect.width > 0) {
+    if (underlineRect.height > 0 && underlineRect.width > 0) {
       canvas.drawRect(
         underlineRect,
         Paint()..color = HomeTabIndicatorDecoration.underlineColor,
