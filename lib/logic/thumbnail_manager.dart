@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -35,7 +36,8 @@ class ThumbnailManager {
   /// サムネイル画像の仕様のバージョン。
   /// 2: 駒文字を元の大きさの約92%に統一。
   /// 3: 盤面の背景を薄い木目の色に統一。
-  static const int thumbnailStyleVersion = 3;
+  /// 4: 盤面の背景色をさらに2割薄く調整。
+  static const int thumbnailStyleVersion = 4;
   static const String _styleVersionKey = 'thumbnailStyleVersion';
 
   static Future<Directory> _getThumbDir() async {
@@ -58,10 +60,11 @@ class ThumbnailManager {
     return file.path; 
   }
 
-  /// 白背景の既存サムネイルを盤面の木目背景色に置き換える。
+  /// 既存サムネイルの背景を盤面の木目背景色に置き換える。
   ///
-  /// 白〜黒の線画は乗算合成で木目色に馴染ませる。既に木目背景の画像は
-  /// そのまま返し、移行が途中で中断しても二重に暗くならないようにする。
+  /// 現在の背景色（白・旧木目色のどちらでも）を、残りの線画を保ったまま
+  /// 乗算で新しい木目色に合わせる。既に現在の木目色の画像はそのまま返し、
+  /// 移行が途中で中断しても二重に色が変わらないようにする。
   static Future<Uint8List?> recolorThumbnailBackground(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes);
     try {
@@ -85,24 +88,28 @@ class ThumbnailManager {
         final wg = (wood.g * 255.0).round();
         final wb = (wood.b * 255.0).round();
 
-        // 余白の左上付近が既に木目色なら二重適用しない。
+        // 余白の左上付近の色を元の背景色として、目的の木目色へ乗算で寄せる。
         final sample = (2 * width + 2) * 4;
-        if (sample + 2 < pixels.length) {
-          final r = pixels[sample];
-          final g = pixels[sample + 1];
-          final b = pixels[sample + 2];
-          if ((r - wr).abs() <= 8 &&
-              (g - wg).abs() <= 8 &&
-              (b - wb).abs() <= 8) {
-            return bytes;
-          }
+        final sr = sample + 2 < pixels.length ? pixels[sample] : 255;
+        final sg = sample + 2 < pixels.length ? pixels[sample + 1] : 255;
+        final sb = sample + 2 < pixels.length ? pixels[sample + 2] : 255;
+        if ((sr - wr).abs() <= 4 &&
+            (sg - wg).abs() <= 4 &&
+            (sb - wb).abs() <= 4) {
+          return bytes;
         }
+        final double scaleR = wr / math.max(1, sr);
+        final double scaleG = wg / math.max(1, sg);
+        final double scaleB = wb / math.max(1, sb);
 
         for (var i = 0; i < pixels.length; i += 4) {
           if (pixels[i + 3] == 0) continue;
-          pixels[i] = (pixels[i] * wr) ~/ 255;
-          pixels[i + 1] = (pixels[i + 1] * wg) ~/ 255;
-          pixels[i + 2] = (pixels[i + 2] * wb) ~/ 255;
+          pixels[i] =
+              math.min(255, (pixels[i] * scaleR).round());
+          pixels[i + 1] =
+              math.min(255, (pixels[i + 1] * scaleG).round());
+          pixels[i + 2] =
+              math.min(255, (pixels[i + 2] * scaleB).round());
         }
 
         final completer = Completer<ui.Image>();
@@ -178,7 +185,7 @@ class ThumbnailManager {
         }
         if (newBytes == null) continue;
 
-        if (previousVersion < 3 && !hasNewBackground) {
+        if (previousVersion < 4 && !hasNewBackground) {
           newBytes = await recolorThumbnailBackground(newBytes) ?? newBytes;
         }
 
