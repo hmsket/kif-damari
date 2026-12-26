@@ -111,9 +111,6 @@ void main() {
     final unselectedBoard = tester.widget<Container>(
       find.byKey(const ValueKey('board_1')),
     );
-    final unselectedBorder =
-        (unselectedBoard.foregroundDecoration! as BoxDecoration).border!
-            as Border;
-    expect(unselectedBorder.top.width, 1.5);
+    expect(unselectedBoard.foregroundDecoration, isNull);
   });
 }

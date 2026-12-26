@@ -220,20 +220,22 @@ class KifGridItem extends StatelessWidget {
   Widget _buildBoard() {
     final isDelete = mode == AppMode.delete;
     final selected = isDelete && isSelected;
-    final borderColor = selected
-        ? KifTileStyle.appleBlue
-        : KifTileStyle.thumbnailBorder;
-    final borderWidth = selected ? 3.0 : 1.5;
 
     return Stack(
       fit: StackFit.expand,
       children: [
         Container(
           key: ValueKey('board_${kif.id}'),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_thumbnailRadius),
-            border: Border.all(color: borderColor, width: borderWidth),
-          ),
+          // 選択中だけ青い選択枠を付け、通常のサムネイルには枠線を付けない。
+          foregroundDecoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(_thumbnailRadius),
+                  border: Border.all(
+                    color: KifTileStyle.appleBlue,
+                    width: 3.0,
+                  ),
+                )
+              : null,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(_thumbnailRadius),
             child: _buildBoardImage(),
