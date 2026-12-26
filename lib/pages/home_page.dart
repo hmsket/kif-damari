@@ -1313,10 +1313,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
-                        // 選択中タブは黒背景の角丸ピルで表示し、
+                        // 選択中タブは薄い黒（70%）背景の角丸ピルで表示し、
                         // 青い下線インジケーターは使わない。
                         indicator: BoxDecoration(
-                          color: Colors.black,
+                          color: const Color(0xB3000000),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,

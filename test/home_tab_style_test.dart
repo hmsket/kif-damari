@@ -76,7 +76,7 @@ void _expectSelectedPill(WidgetTester tester) {
   expect(tabBar.indicator, isNot(isA<UnderlineTabIndicator>()));
   expect(tabBar.indicator, isA<BoxDecoration>());
   final decoration = tabBar.indicator! as BoxDecoration;
-  expect(decoration.color, Colors.black);
+  expect(decoration.color, const Color(0xB3000000));
   expect(decoration.borderRadius, BorderRadius.circular(18));
 
   // タブ下の区切り線も表示しない。
