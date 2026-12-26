@@ -204,4 +204,48 @@ void main() {
     expect(find.byType(TabBar), findsOneWidget);
     expect(find.byKey(const ValueKey('search_11')), findsNothing);
   });
+
+  testWidgets('検索展開中も即座にフォーカスされ入力できる', (tester) async {
+    await _pumpHomePage(tester);
+
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue);
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+    // 展開開始直後でも入力欄のタップを受け付ける。
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(editable.focusNode.hasFocus, isTrue);
+
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.enterText(find.byType(TextField), 'geo');
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('検索を閉じると逆再生してから元の表示へ戻る', (tester) async {
+    await _pumpHomePage(tester);
+    await _search(tester, 'geo');
+
+    await tester.tap(find.byTooltip('検索を閉じる'));
+    await tester.pump();
+
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(TabBar), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
 }
