@@ -1288,7 +1288,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
                         labelColor: Colors.black, 
-                        unselectedLabelColor: Colors.grey[600], 
+                        unselectedLabelColor: const Color(0xFF5A5A5F),
                         labelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.bold)
                             : const TextStyle(fontWeight: FontWeight.bold),
