@@ -156,7 +156,7 @@ void main() {
           .ancestor(of: find.byType(TabBar), matching: find.byType(ColoredBox))
           .first,
     );
-    expect(tabBarBackground.color, const Color(0xFFF5F5F7));
+    expect(tabBarBackground.color, const Color(0xFFFFFFFF));
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, const Color(0xFFFFFFFF));
 

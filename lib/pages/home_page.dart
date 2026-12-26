@@ -41,6 +41,66 @@ import 'package:kifdamari/widgets/sort_tab_slide_view.dart';
 
 enum AppMode { normal, edit, sort, delete }
 
+/// 選択中タブの #F5F5F7 角丸ピルと黒い下線を描くタブインジケーター。
+class HomeTabIndicatorDecoration extends Decoration {
+  const HomeTabIndicatorDecoration();
+
+  static const Color pillColor = Color(0xFFF5F5F7);
+  static const Color underlineColor = Colors.black;
+  static const double pillRadius = 18.0;
+  static const EdgeInsets pillInset = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 6,
+  );
+  static const double underlineHeight = 2.0;
+  static const double underlineHorizontalInset = 10.0;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) {
+    return _HomeTabIndicatorPainter();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeTabIndicatorDecoration;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+class _HomeTabIndicatorPainter extends BoxPainter {
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null) return;
+    final rect = offset & size;
+
+    final pillRect = HomeTabIndicatorDecoration.pillInset.deflateRect(rect);
+    if (pillRect.width > 0 && pillRect.height > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          pillRect,
+          const Radius.circular(HomeTabIndicatorDecoration.pillRadius),
+        ),
+        Paint()..color = HomeTabIndicatorDecoration.pillColor,
+      );
+    }
+
+    final underlineRect = Rect.fromLTRB(
+      rect.left + HomeTabIndicatorDecoration.underlineHorizontalInset,
+      rect.bottom - HomeTabIndicatorDecoration.underlineHeight,
+      rect.right - HomeTabIndicatorDecoration.underlineHorizontalInset,
+      rect.bottom,
+    );
+    if (underlineRect.width > 0) {
+      canvas.drawRect(
+        underlineRect,
+        Paint()..color = HomeTabIndicatorDecoration.underlineColor,
+      );
+    }
+  }
+}
+
 class HomePage extends StatefulWidget {
   /// テストから差し替えられるタブ DAO。
   final TabDao? tabDao;
@@ -1299,7 +1359,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(48.0),
                     child: ColoredBox(
-                      color: KifTileStyle.contentBackground,
+                      color: KifTileStyle.background,
                       child: TabBar(
                         controller: _tabController,
                         isScrollable: true,
@@ -1313,17 +1373,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         unselectedLabelStyle: widget.useGoogleFonts
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
-                        // 選択中タブは #333333 背景の角丸ピルで表示し、
-                        // 青い下線インジケーターは使わない。
-                        indicator: BoxDecoration(
-                          color: const Color(0xFF333333),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                        // 選択中タブは #F5F5F7 の角丸ピル＋黒い下線で表示する。
+                        labelColor: KifTileStyle.primaryText,
+                        unselectedLabelColor: KifTileStyle.secondaryText,
+                        labelStyle: widget.useGoogleFonts
+                            ? GoogleFonts.notoSansJp(fontWeight: FontWeight.bold)
+                            : const TextStyle(fontWeight: FontWeight.bold),
+                        unselectedLabelStyle: widget.useGoogleFonts
+                            ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
+                            : const TextStyle(fontWeight: FontWeight.normal),
+                        indicator: const HomeTabIndicatorDecoration(),
                         indicatorSize: TabBarIndicatorSize.tab,
-                        indicatorPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 6,
-                        ),
+                        indicatorPadding: EdgeInsets.zero,
                         // 押下時の波紋・ハイライト（影）は表示しない。
                         splashFactory: NoSplash.splashFactory,
                         overlayColor: const WidgetStatePropertyAll<Color>(
