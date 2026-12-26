@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kifdamari/database/dao/kif_dao.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
@@ -101,11 +103,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _searchRequestId = 0;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final GlobalKey _rootStackKey = GlobalKey();
+  final GlobalKey _searchIconKey = GlobalKey();
+  late final AnimationController _searchAnimationController;
+  Rect? _searchAnimationSource;
+  Rect? _searchAnimationTarget;
+  bool _isClosingSearch = false;
+  static const Duration _searchAnimationDuration =
+      Duration(milliseconds: 220);
+  static const Curve _searchRevealCurve = _SearchRevealCurve();
+  static const double _searchPrefixCenterX = 16.0;
 
   @override
   void initState() {
     super.initState();
     _settings = AppSettings();
+    _searchAnimationController = AnimationController(
+      vsync: this,
+      duration: _searchAnimationDuration,
+    )..addStatusListener(_onSearchAnimationStatusChanged);
     _settingsListenable = _settings.listenable;
     _settingsListenable.addListener(_onSettingsChanged);
     _loadTabs();
@@ -221,21 +237,69 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _startSearch() {
+    if (_isSearching) return;
     _syncTabIndex();
     _searchController.clear();
+    final rootBox = _rootStackKey.currentContext?.findRenderObject();
+    final Rect sourceRect;
+    final Rect targetRect;
+    if (rootBox is RenderBox && rootBox.hasSize && rootBox.attached) {
+      sourceRect = _measureSearchIconRect(rootBox);
+      targetRect = _computeSearchTargetRect(rootBox);
+    } else {
+      sourceRect = const Rect.fromLTWH(0, 0, 24, 24);
+      targetRect = const Rect.fromLTWH(16, 4, 320, 48);
+    }
     final requestId = ++_searchRequestId;
     setState(() {
       _isSearching = true;
+      _isClosingSearch = false;
+      _searchAnimationSource = sourceRect;
+      _searchAnimationTarget = targetRect;
       _searchQuery = '';
       _searchKifs = null;
       _searchTabTitles = const {};
     });
+    _searchAnimationController.forward(from: 0);
+    // アニメーション完了を待たず、入力欄が生成された直後のフレームで
+    // すぐにフォーカスを当てる。
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _isSearching) {
+      if (mounted && _isSearching && !_isClosingSearch) {
         _searchFocusNode.requestFocus();
       }
     });
     _loadSearchData(requestId);
+  }
+
+  Rect _measureSearchIconRect(RenderBox rootBox) {
+    final rootOrigin = rootBox.localToGlobal(Offset.zero);
+    final iconBox = _searchIconKey.currentContext?.findRenderObject();
+    if (iconBox is RenderBox && iconBox.hasSize && iconBox.attached) {
+      final topLeft = iconBox.localToGlobal(Offset.zero) - rootOrigin;
+      return topLeft & iconBox.size;
+    }
+    final top = MediaQuery.paddingOf(context).top;
+    return Rect.fromCenter(
+      center: Offset(rootBox.size.width - 96, top + kToolbarHeight / 2),
+      width: 24,
+      height: 24,
+    );
+  }
+
+  Rect _computeSearchTargetRect(RenderBox rootBox) {
+    final padding = MediaQuery.paddingOf(context);
+    const fieldHeight = 48.0;
+    final left = padding.left + 16.0;
+    final right = math.max(left + 1.0, rootBox.size.width - padding.right - 48.0);
+    final top =
+        padding.top + (kToolbarHeight - fieldHeight) / 2;
+    return Rect.fromLTRB(left, top, right, top + fieldHeight);
+  }
+
+  void _onSearchAnimationStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _isClosingSearch) {
+      _completeCloseSearch();
+    }
   }
 
   Future<void> _loadSearchData(int requestId) async {
@@ -267,14 +331,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _closeSearch() {
-    _searchController.clear();
+    if (!_isSearching || _isClosingSearch) return;
     _searchFocusNode.unfocus();
     ++_searchRequestId;
+    _isClosingSearch = true;
+    if (_searchAnimationController.isDismissed ||
+        _searchAnimationController.value <= 0) {
+      _completeCloseSearch();
+      return;
+    }
+    _searchAnimationController.reverse();
+  }
+
+  void _completeCloseSearch() {
+    if (!mounted) return;
+    _searchController.clear();
     setState(() {
       _isSearching = false;
+      _isClosingSearch = false;
       _searchQuery = '';
       _searchKifs = null;
       _searchTabTitles = const {};
+      _searchAnimationSource = null;
+      _searchAnimationTarget = null;
     });
   }
 
@@ -365,6 +444,98 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           onTap: () => _openSearchResult(kif),
         );
       },
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Material(
+      type: MaterialType.transparency,
+      child: TextField(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value;
+          });
+        },
+        decoration: const InputDecoration(
+          hintText: '棋譜を検索',
+          border: InputBorder.none,
+          isDense: true,
+          prefixIcon: SizedBox(width: 20, height: 20),
+          prefixIconConstraints: BoxConstraints(minWidth: 32, minHeight: 32),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBarOverlay() {
+    final source = _searchAnimationSource;
+    final target = _searchAnimationTarget;
+    if (source == null || target == null) return const SizedBox.shrink();
+    final prefixCenter = target.topLeft +
+        const Offset(_searchPrefixCenterX, 24.0);
+    final field = Stack(
+      children: [
+        Positioned.fromRect(
+          rect: target,
+          child: _buildSearchField(),
+        ),
+      ],
+    );
+    return Positioned.fill(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fromRect(
+            rect: target,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () {
+                if (!_isClosingSearch) _searchFocusNode.requestFocus();
+              },
+              child: const SizedBox.expand(),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _searchAnimationController,
+            child: field,
+            builder: (context, child) {
+              final progress =
+                  _searchRevealCurve.transform(_searchAnimationController.value);
+              final clipRect = Rect.lerp(source, target, progress)!;
+              final iconCenter = Offset.lerp(
+                source.center,
+                prefixCenter,
+                progress,
+              )!;
+              final iconSize = 20.0 + 4.0 * (1.0 - progress);
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: _SearchRevealClip(
+                      rect: clipRect,
+                      child: child,
+                    ),
+                  ),
+                  Positioned(
+                    left: iconCenter.dx - iconSize / 2,
+                    top: iconCenter.dy - iconSize / 2,
+                    width: iconSize,
+                    height: iconSize,
+                    child: IgnorePointer(
+                      child: Icon(Icons.search, size: iconSize),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -844,6 +1015,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _cancelEdgeTimer();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _searchAnimationController.dispose();
     _tabController?.dispose();
     super.dispose();
   }
@@ -904,7 +1076,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               _updateMode(AppMode.normal);
             }
           },
-          child: Scaffold(
+          child: Stack(
+            key: _rootStackKey,
+            children: [
+              Scaffold(
           backgroundColor: const Color(0XFFF1F1F5),
           drawer: const HomeDrawer(),
           appBar: AppBar(
@@ -916,25 +1091,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: !_isSearching,
             title: _isSearching
-                ? TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    decoration: const InputDecoration(
-                      hintText: '棋譜を検索',
-                      border: InputBorder.none,
-                      isDense: true,
-                      prefixIcon: Icon(Icons.search, size: 20),
-                      prefixIconConstraints:
-                          BoxConstraints(minWidth: 32, minHeight: 32),
-                    ),
-                  )
+                ? const SizedBox.shrink()
                 : Row(
                     children: [
                       if (_currentMode != AppMode.normal) ...[
@@ -1020,7 +1177,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.search),
+                  icon: Icon(Icons.search, key: _searchIconKey),
                   tooltip: '検索',
                   onPressed: _startSearch,
                 ),
@@ -1313,9 +1470,59 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               ],
             ),
           ),
+              ),
+              if (_isSearching) _buildSearchBarOverlay(),
+            ],
           ),
         );
       },
     );
+  }
+}
+
+class _SearchRevealCurve extends Curve {
+  const _SearchRevealCurve();
+
+  @override
+  double transformInternal(double t) {
+    final eased = Curves.easeOutCubic.transform(t);
+    final suction = 0.025 * math.sin(math.pi * t) * t;
+    return eased + suction;
+  }
+}
+
+class _SearchRevealClip extends SingleChildRenderObjectWidget {
+  const _SearchRevealClip({required this.rect, super.child});
+
+  final Rect rect;
+
+  @override
+  _RenderSearchRevealClip createRenderObject(BuildContext context) =>
+      _RenderSearchRevealClip(rect);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSearchRevealClip renderObject,
+  ) {
+    renderObject.rect = rect;
+  }
+}
+
+class _RenderSearchRevealClip extends RenderProxyBox {
+  _RenderSearchRevealClip(this._rect);
+
+  Rect _rect;
+
+  set rect(Rect value) {
+    if (value == _rect) return;
+    _rect = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    context.pushClipRect(needsCompositing, offset, _rect, super.paint);
   }
 }
