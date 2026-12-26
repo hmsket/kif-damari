@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter: Android 実機 (ワイヤレス自動接続)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "preLaunchTask": "ADB: ワイヤレス接続 (自動検出)"
+    },
+    {
+      "name": "Flutter: 通常起動 (選択中のデバイス)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}
