@@ -8,7 +8,11 @@ class DiagramGenerator {
   static const double boardSize = 900.0;
   static const double margin = 20.0;
   static const double totalSize = boardSize + (margin * 2);
+  static const double boardOuterStrokeWidth = 6.0;
   static const double cellSize = boardSize / 9;
+
+  /// 盤面（サムネイル）の背景色。
+  static const Color boardBackgroundColor = Color(0xFFFFFFFF);
 
   /// 駒文字のサイズ（マスに対する比率）。
   /// 元の 0.8 の約92%に調整する。
@@ -18,8 +22,8 @@ class DiagramGenerator {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
-    // 背景を白で塗りつぶす
-    final bgPaint = Paint()..color = Colors.white;
+    // 盤面の背景を薄い木目の色で塗りつぶす
+    final bgPaint = Paint()..color = boardBackgroundColor;
     canvas.drawRect(const Rect.fromLTWH(0, 0, totalSize, totalSize), bgPaint);
 
     // これ以降の描画をすべて余白分だけ右下にずらす
@@ -58,7 +62,7 @@ class DiagramGenerator {
   static void _drawBoardGrid(Canvas canvas) {
     final linePaint = Paint()
       ..color = Colors.black
-      ..strokeWidth = 6.0 
+      ..strokeWidth = boardOuterStrokeWidth
       ..style = PaintingStyle.stroke;
 
     // 外枠の描画

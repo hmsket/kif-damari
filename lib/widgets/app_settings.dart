@@ -30,7 +30,7 @@ class AppSettings {
     'kifDetail': '棋戦：{棋戦}\n戦型：{戦型}\n日時：{日時}',
     'defaultSaveTreeUri': '',
     'homeViewMode': 'grid',
-    'homeHeaderShowEdit': true,
+    'homeHeaderShowEdit': false,
     'homeHeaderShowSort': false,
     'homeHeaderShowDelete': false,
     'showAdvancedFeatures': false,

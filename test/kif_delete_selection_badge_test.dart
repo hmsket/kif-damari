@@ -58,7 +58,7 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('削除モードのグリッドはチェックボックスで選択状態を表示する', (tester) async {
+  testWidgets('削除モードのグリッドは左上の丸チェックと選択カードの青い枠で選択状態を表示する', (tester) async {
     await pumpWidget(
       tester,
       KifGridItem(
@@ -69,7 +69,26 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    final selectedCircle = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_select_1')),
+    );
+    final selectedDecoration = selectedCircle.decoration! as BoxDecoration;
+    expect(selectedDecoration.shape, BoxShape.circle);
+    expect(selectedDecoration.color, const Color(0xFF0071E3));
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    final selectedCard = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
+    );
+    final selectedBorder =
+        (selectedCard.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    expect(selectedBorder.top.color, const Color(0xFF0071E3));
+    expect(selectedBorder.top.width, 3.0);
+    final selectedCaption = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    expect(selectedCaption.foregroundDecoration, isNull);
 
     await pumpWidget(
       tester,
@@ -81,6 +100,37 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    final unselectedCircle = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_select_1')),
+    );
+    final unselectedDecoration =
+        unselectedCircle.decoration! as BoxDecoration;
+    expect(unselectedDecoration.shape, BoxShape.circle);
+    expect(
+      unselectedDecoration.color,
+      const Color(0xB3FFFFFF),
+    );
+    expect(find.byIcon(Icons.check), findsNothing);
+
+    final unselectedCard = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
+    );
+    expect(unselectedCard.foregroundDecoration, isNull);
+    final unselectedCaption = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    final unselectedBorder =
+        (unselectedCaption.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    final boardSize =
+        tester.getSize(find.byKey(const ValueKey('board_1'))).width;
+    final expectedLineWidth = KifGridItem.boardLineWidthFor(boardSize);
+    expect(unselectedBorder.top.style, BorderStyle.none);
+    expect(unselectedBorder.left.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.left.color, const Color(0xFFD2D2D7));
+    expect(unselectedBorder.right.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.right.color, const Color(0xFFD2D2D7));
+    expect(unselectedBorder.bottom.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.bottom.color, const Color(0xFFD2D2D7));
   });
 }

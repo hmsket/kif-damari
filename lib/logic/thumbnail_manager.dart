@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -31,9 +33,17 @@ class _CellGlyph {
 }
 
 class ThumbnailManager {
-  /// サムネイル画像の文字サイズ仕様のバージョン。
+  /// サムネイル画像の仕様のバージョン。
   /// 2: 駒文字を元の大きさの約92%に統一。
-  static const int thumbnailStyleVersion = 2;
+  /// 3: 盤面の背景を薄い木目の色に統一。
+  /// 4: 盤面の背景色をさらに2割薄く調整。
+  /// 5: 駒の視認性のため背景をさらに白めに調整。
+  /// 6: 少し黄色く明るめに調整。
+  /// 7: 背景色を #F4D9A3 に調整。
+  /// 8: 背景色を白に戻す。
+  /// 9: 背景色を #F4D9A3 に戻す。
+  /// 10: 盤面の背景色を白に戻す。
+  static const int thumbnailStyleVersion = 10;
   static const String _styleVersionKey = 'thumbnailStyleVersion';
 
   static Future<Directory> _getThumbDir() async {
@@ -56,16 +66,97 @@ class ThumbnailManager {
     return file.path; 
   }
 
-  /// 旧バージョンで生成済みのサムネイルを新しい文字サイズにそろえる。
+  /// 既存サムネイルの背景を盤面の木目背景色に置き換える。
   ///
-  /// 既存画像の盤面や手数は変えず、駒文字だけを目標サイズに拡大・縮小する。
-  /// 画像形式が想定外の場合は棋譜ファイルから開始局面を再生成する。
+  /// 現在の背景色（白・旧木目色のどちらでも）を、残りの線画を保ったまま
+  /// 乗算で新しい木目色に合わせる。既に現在の木目色の画像はそのまま返し、
+  /// 移行が途中で中断しても二重に色が変わらないようにする。
+  static Future<Uint8List?> recolorThumbnailBackground(Uint8List bytes) async {
+    final codec = await ui.instantiateImageCodec(bytes);
+    try {
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      try {
+        final width = image.width;
+        final height = image.height;
+        final byteData =
+            await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (byteData == null) return null;
+        final pixels = Uint8List.fromList(
+          byteData.buffer.asUint8List(
+            byteData.offsetInBytes,
+            byteData.lengthInBytes,
+          ),
+        );
+
+        final wood = DiagramGenerator.boardBackgroundColor;
+        final wr = (wood.r * 255.0).round();
+        final wg = (wood.g * 255.0).round();
+        final wb = (wood.b * 255.0).round();
+
+        // 余白の左上付近の色を元の背景色として、目的の木目色へ乗算で寄せる。
+        final sample = (2 * width + 2) * 4;
+        final sr = sample + 2 < pixels.length ? pixels[sample] : 255;
+        final sg = sample + 2 < pixels.length ? pixels[sample + 1] : 255;
+        final sb = sample + 2 < pixels.length ? pixels[sample + 2] : 255;
+        if ((sr - wr).abs() <= 4 &&
+            (sg - wg).abs() <= 4 &&
+            (sb - wb).abs() <= 4) {
+          return bytes;
+        }
+        final double scaleR = wr / math.max(1, sr);
+        final double scaleG = wg / math.max(1, sg);
+        final double scaleB = wb / math.max(1, sb);
+
+        for (var i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] == 0) continue;
+          pixels[i] =
+              math.min(255, (pixels[i] * scaleR).round());
+          pixels[i + 1] =
+              math.min(255, (pixels[i + 1] * scaleG).round());
+          pixels[i + 2] =
+              math.min(255, (pixels[i + 2] * scaleB).round());
+        }
+
+        final completer = Completer<ui.Image>();
+        ui.decodeImageFromPixels(
+          pixels,
+          width,
+          height,
+          ui.PixelFormat.rgba8888,
+          completer.complete,
+        );
+        final recolored = await completer.future;
+        try {
+          final output =
+              await recolored.toByteData(format: ui.ImageByteFormat.png);
+          if (output == null) return null;
+          return output.buffer.asUint8List(
+            output.offsetInBytes,
+            output.lengthInBytes,
+          );
+        } finally {
+          recolored.dispose();
+        }
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  /// 旧バージョンで生成済みのサムネイルを現在の仕様にそろえる。
+  ///
+  /// v2 未満は駒文字サイズを目標サイズに拡大・縮小し、v3 未満は盤面の
+  /// 背景を薄い木目の色に置き換える。画像形式が想定外の場合は棋譜から再生成する。
   static Future<int> migrateExistingThumbnails({
     KifDao? kifDao,
     AppSettings? settings,
   }) async {
     final appSettings = settings ?? AppSettings();
-    if (appSettings.get<int>(_styleVersionKey) >= thumbnailStyleVersion) {
+    final previousVersion = appSettings.get<int>(_styleVersionKey) ?? 0;
+    if (previousVersion >= thumbnailStyleVersion) {
       return 0;
     }
 
@@ -85,9 +176,24 @@ class ThumbnailManager {
 
       try {
         final oldBytes = await file.readAsBytes();
-        Uint8List? newBytes = await rescaleThumbnailPng(oldBytes);
-        newBytes ??= await _regenerateFromKif(kif);
+        Uint8List? newBytes;
+        var hasNewBackground = false;
+
+        if (previousVersion < 2) {
+          newBytes = await rescaleThumbnailPng(oldBytes);
+          if (newBytes == null) {
+            // 再生成は現在の背景色（木目）で作られる。
+            newBytes = await _regenerateFromKif(kif);
+            hasNewBackground = newBytes != null;
+          }
+        } else {
+          newBytes = oldBytes;
+        }
         if (newBytes == null) continue;
+
+        if (previousVersion < 10 && !hasNewBackground) {
+          newBytes = await recolorThumbnailBackground(newBytes) ?? newBytes;
+        }
 
         final newPath = await saveThumbnail(kif.tabId, kif.kifId, newBytes);
         if (newPath != localPath) {

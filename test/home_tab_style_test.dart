@@ -72,11 +72,11 @@ TextStyle _tabTextStyle(WidgetTester tester, String title) {
 void _expectSelectedPill(WidgetTester tester) {
   final tabBar = _tabBar(tester);
 
-  // 青い下線インジケーターではなく、グレーの角丸ピルを使う。
+  // 青い下線インジケーターではなく、黒っぽい角丸バッジを使う。
   expect(tabBar.indicator, isNot(isA<UnderlineTabIndicator>()));
   expect(tabBar.indicator, isA<BoxDecoration>());
   final decoration = tabBar.indicator! as BoxDecoration;
-  expect(decoration.color, const Color(0xFFE5E7EB));
+  expect(decoration.color, const Color(0xFF333333));
   expect(decoration.borderRadius, BorderRadius.circular(18));
 
   // タブ下の区切り線も表示しない。
@@ -89,11 +89,11 @@ void _expectSelectedAndUnselected(
   required String unselected,
 }) {
   final selectedStyle = _tabTextStyle(tester, selected);
-  expect(selectedStyle.color, Colors.black);
+  expect(selectedStyle.color, Colors.white);
   expect(selectedStyle.fontWeight, FontWeight.bold);
 
   final unselectedStyle = _tabTextStyle(tester, unselected);
-  expect(unselectedStyle.color, const Color(0xFF5A5A5F));
+  expect(unselectedStyle.color, const Color(0xFF6E6E73));
   expect(unselectedStyle.fontWeight, FontWeight.normal);
 }
 
@@ -115,11 +115,14 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('選択中タブはグレーピル＋黒太字で、下線がない', (tester) async {
     await _pumpHomePage(tester);
 
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, const Color(0xFFF5F5F7));
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,

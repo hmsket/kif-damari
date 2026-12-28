@@ -136,6 +136,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('編集モードで戻るボタンを押すとモードだけ解除される', (tester) async {

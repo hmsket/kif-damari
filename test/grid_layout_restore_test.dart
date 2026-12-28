@@ -7,6 +7,7 @@ import 'package:kifdamari/database/dao/kif_dao.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/kif_list_item.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
 
 class _FakeKifDao extends KifDao {
@@ -55,7 +56,7 @@ void main() {
     await AppSettings().set('homeViewMode', 'grid');
   });
 
-  testWidgets('グリッド表示の余白とサムネイルサイズが調整後の値になっている',
+  testWidgets('縦向きスマホの盤タイルは2列・外側余白16・列間10・行間16で並ぶ',
       (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -86,80 +87,86 @@ void main() {
     await tester.pumpAndSettle();
 
     final gridView = tester.widget<GridView>(find.byType(GridView));
-    expect(
-      gridView.padding,
-      const EdgeInsets.fromLTRB(12, 8, 12, 8),
-    );
+    expect(gridView.padding, const EdgeInsets.all(16));
 
-    final delegate =
-        gridView.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent;
-    expect(delegate.maxCrossAxisExtent, 200);
-    expect(delegate.mainAxisSpacing, 10);
+    final delegate = gridView.gridDelegate
+        as SliverGridDelegateWithFixedCrossAxisCount;
+    expect(delegate.crossAxisCount, 2);
+    expect(delegate.mainAxisSpacing, 16);
     expect(delegate.crossAxisSpacing, 10);
-    expect(delegate.childAspectRatio, 0.905);
+    expect(
+      delegate.mainAxisExtent,
+      moreOrLessEquals(179 + 59, epsilon: 0.01),
+    );
 
     final card = find.byKey(const ValueKey('grid_1'));
-
-    final thumbnail = find.descendant(
-      of: card,
-      matching: find.byType(Image),
-    );
     final cardRect = tester.getRect(card);
-    final thumbnailRect = tester.getRect(thumbnail);
-    final leftGap = thumbnailRect.left - cardRect.left;
-    expect(
-      thumbnailRect.top - cardRect.top,
-      moreOrLessEquals(leftGap, epsilon: 0.01),
+    expect(cardRect.width, moreOrLessEquals(179, epsilon: 0.01));
+    expect(cardRect.height, moreOrLessEquals(238, epsilon: 0.01));
+
+    // 盤サムネイルは余白を切り落としてタイル幅いっぱいの正方形にし、
+    // カードは盤の下のキャプション部分だけに枠線をもつ。
+    final thumbnailRect = tester.getRect(
+      find.byKey(const ValueKey('board_1')),
     );
-    expect(
-      cardRect.right - thumbnailRect.right,
-      moreOrLessEquals(leftGap, epsilon: 0.01),
+    expect(thumbnailRect.width, moreOrLessEquals(179, epsilon: 0.01));
+    expect(thumbnailRect.height, moreOrLessEquals(179, epsilon: 0.01));
+    expect(thumbnailRect.left, moreOrLessEquals(cardRect.left, epsilon: 0.01));
+    expect(thumbnailRect.top, moreOrLessEquals(cardRect.top, epsilon: 0.01));
+
+    final caption = tester.getRect(find.byKey(const ValueKey('kif_caption_1')));
+    expect(caption.top, moreOrLessEquals(thumbnailRect.bottom, epsilon: 0.01));
+    expect(caption.left, moreOrLessEquals(thumbnailRect.left, epsilon: 0.01));
+    expect(caption.right, moreOrLessEquals(thumbnailRect.right, epsilon: 0.01));
+    expect(caption.height, moreOrLessEquals(59, epsilon: 0.01));
+
+    final cardContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_card_1')),
     );
+    expect(cardContainer.foregroundDecoration, isNull);
+    final cardDecoration =
+        cardContainer.decoration! as BoxDecoration;
+    // 上は角丸にせず、下角だけ丸める。
     expect(
-      thumbnailRect.width,
-      moreOrLessEquals(thumbnailRect.height, epsilon: 0.01),
+      cardDecoration.borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(10)),
     );
+    final captionContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    final captionDecoration =
+        captionContainer.foregroundDecoration! as BoxDecoration;
+    final captionBorder = captionDecoration.border! as Border;
+    expect(captionDecoration.borderRadius, const BorderRadius.vertical(
+      bottom: Radius.circular(10),
+    ));
+    final expectedLineWidth = KifGridItem.boardLineWidthFor(179);
+    expect(captionBorder.top.style, BorderStyle.none);
+    expect(captionBorder.left.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(captionBorder.left.color, const Color(0xFFD2D2D7));
+    expect(captionBorder.right.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(captionBorder.right.color, const Color(0xFFD2D2D7));
+    expect(captionBorder.bottom.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(captionBorder.bottom.color, const Color(0xFFD2D2D7));
 
     final title = find.descendant(
       of: card,
       matching: find.text('棋譜A'),
     );
-    final titlePadding = tester
-        .widget<Padding>(
-          find.ancestor(of: title, matching: find.byType(Padding)).first,
-        )
-        .padding as EdgeInsets;
-    expect(titlePadding.top, 0);
-    expect(
-      titlePadding.bottom,
-      moreOrLessEquals(4 * 1.3, epsilon: 0.001),
-    );
-    expect(
-      titlePadding.left,
-      moreOrLessEquals(thumbnailRect.left - cardRect.left, epsilon: 0.01),
-    );
-    expect(
-      titlePadding.right,
-      moreOrLessEquals(cardRect.right - thumbnailRect.right, epsilon: 0.01),
-    );
-
     final titleRect = tester.getRect(title);
     expect(
       titleRect.left,
-      moreOrLessEquals(thumbnailRect.left, epsilon: 0.01),
+      moreOrLessEquals(cardRect.left + 12, epsilon: 0.01),
     );
     expect(
       titleRect.right,
-      moreOrLessEquals(thumbnailRect.right, epsilon: 0.01),
+      moreOrLessEquals(cardRect.right - 12, epsilon: 0.01),
     );
-    expect(
-      tester.widget<Text>(title).textAlign,
-      TextAlign.left,
-    );
+    expect(titleRect.top, greaterThan(thumbnailRect.bottom));
 
     final cardCenter = tester.getCenter(card).dx;
     expect(
-      tester.getCenter(thumbnail).dx,
+      thumbnailRect.center.dx,
       moreOrLessEquals(cardCenter, epsilon: 0.01),
     );
   });

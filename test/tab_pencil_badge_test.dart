@@ -101,6 +101,7 @@ void main() {
 
   setUp(() async {
     await AppSettings().set('homeViewMode', 'list');
+    await AppSettings().set('homeHeaderShowEdit', true);
   });
 
   testWidgets('編集モードの全タブの鉛筆アイコンに白丸＋薄い影がつく', (tester) async {
