@@ -12,7 +12,7 @@ class DiagramGenerator {
   static const double cellSize = boardSize / 9;
 
   /// 盤面（サムネイル）の背景色。
-  static const Color boardBackgroundColor = Color(0xFFF4D9A3);
+  static const Color boardBackgroundColor = Color(0xFFFFFFFF);
 
   /// 駒文字のサイズ（マスに対する比率）。
   /// 元の 0.8 の約92%に調整する。

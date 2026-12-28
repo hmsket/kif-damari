@@ -42,7 +42,8 @@ class ThumbnailManager {
   /// 7: 背景色を #F4D9A3 に調整。
   /// 8: 背景色を白に戻す。
   /// 9: 背景色を #F4D9A3 に戻す。
-  static const int thumbnailStyleVersion = 9;
+  /// 10: 盤面の背景色を白に戻す。
+  static const int thumbnailStyleVersion = 10;
   static const String _styleVersionKey = 'thumbnailStyleVersion';
 
   static Future<Directory> _getThumbDir() async {
@@ -190,7 +191,7 @@ class ThumbnailManager {
         }
         if (newBytes == null) continue;
 
-        if (previousVersion < 9 && !hasNewBackground) {
+        if (previousVersion < 10 && !hasNewBackground) {
           newBytes = await recolorThumbnailBackground(newBytes) ?? newBytes;
         }
 

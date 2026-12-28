@@ -334,6 +334,7 @@ class KifGridItem extends StatelessWidget {
                 // 上辺は盤の下辺に接しているため描かない。
                 Container(
                   key: ValueKey('kif_caption_${kif.id}'),
+                  color: Color(kif.color ?? 0xFFFFFFFF),
                   foregroundDecoration: selected
                       ? null
                       : BoxDecoration(

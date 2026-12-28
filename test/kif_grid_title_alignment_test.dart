@@ -7,7 +7,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/kif_list_item.dart';
 
-KifEntity _kif({String? detail}) {
+KifEntity _kif({String? detail, int color = 0xFFFFFFFF}) {
   return KifEntity(
     id: 1,
     tabId: 1,
@@ -16,7 +16,7 @@ KifEntity _kif({String? detail}) {
     detail: detail,
     kifOrder: 1,
     kifPath: '/app/Kifdamari/1000.kif',
-    color: 0xFFFFFFFF,
+    color: color,
   );
 }
 
@@ -174,5 +174,37 @@ void main() {
       matching: find.byType(Text),
     );
     expect(detailRows, findsNWidgets(2));
+  });
+
+  testWidgets('盤の下のキャプション背景に棋譜のcolorが反映される', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 180,
+              height: 239,
+              child: KifGridItem(
+                kif: _kif(color: 0xFFF7D6D3),
+                mode: AppMode.normal,
+                onRefresh: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/images/initial.png'),
+        tester.element(find.byType(Scaffold)),
+      );
+    });
+    await tester.pump();
+
+    final caption = tester.widget<Container>(
+      find.byKey(const ValueKey('kif_caption_1')),
+    );
+    expect(caption.color, const Color(0xFFF7D6D3));
   });
 }
