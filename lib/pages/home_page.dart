@@ -249,7 +249,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       targetRect = _computeSearchTargetRect(rootBox);
     } else {
       sourceRect = const Rect.fromLTWH(0, 0, 24, 24);
-      targetRect = const Rect.fromLTWH(64, 4, 320, 48);
+      targetRect = const Rect.fromLTWH(56, 4, 328, 48);
     }
     final requestId = ++_searchRequestId;
     setState(() {
@@ -292,8 +292,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     const fieldHeight = 48.0;
     // 左側に戻るボタン（AppBar leading 56px）を置く分だけ右から始める。
     const backButtonWidth = 56.0;
-    const leftGap = 8.0;
-    final left = padding.left + backButtonWidth + leftGap;
+    final left = padding.left + backButtonWidth;
     final right = math.max(left + 1.0, rootBox.size.width - padding.right - 16.0);
     final top =
         padding.top + (kToolbarHeight - fieldHeight) / 2;
@@ -490,11 +489,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           prefixIcon: SizedBox(width: 20, height: 20),
           prefixIconConstraints: BoxConstraints(minWidth: 32, minHeight: 32),
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.close, size: 20),
-            tooltip: '検索文字をクリア',
-            onPressed: _clearSearchQuery,
-          ),
+          suffixIcon: _searchQuery.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  tooltip: '検索文字をクリア',
+                  onPressed: _clearSearchQuery,
+                ),
           suffixIconConstraints:
               const BoxConstraints(minWidth: 40, minHeight: 40),
         ),
@@ -1121,6 +1122,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             scrolledUnderElevation: 0,
             // スクロール時の tint で背景色が変わらないようにする。
             surfaceTintColor: Colors.transparent,
+            titleSpacing: _isSearching ? 0 : NavigationToolbar.kMiddleSpacing,
             automaticallyImplyLeading: !_isSearching,
             leading: _isSearching
                 ? IconButton(

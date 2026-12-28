@@ -191,16 +191,24 @@ void main() {
     expect(find.text('タブB'), findsNothing);
   });
 
-  testWidgets('検索フィールドの左に戻るボタンがあり、×で検索文字をクリアできる', (tester) async {
+  testWidgets('検索フィールドの左に戻るボタンがあり、×は入力時のみ表示され文字をクリアする', (tester) async {
     await _pumpHomePage(tester);
-    await _search(tester, 'geo');
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.arrow_back), findsOneWidget);
     final backRect = tester.getRect(find.byIcon(Icons.arrow_back));
     final fieldRect = tester.getRect(find.byType(TextField));
     expect(backRect.right, lessThanOrEqualTo(fieldRect.left));
+    // titleSpacing: 0 相当で戻るボタンと検索フィールドの間隔を詰める。
+    expect(fieldRect.left - backRect.right, lessThanOrEqualTo(16.0));
+    // 未入力のときは×ボタンを表示しない。
+    expect(find.byIcon(Icons.close), findsNothing);
 
-    // クリアボタン（×）は検索フィールドの中にある。
+    await tester.enterText(find.byType(TextField), 'geo');
+    await tester.pumpAndSettle();
+
+    // クリアボタン（×）は入力があるときだけ、検索フィールドの中に表示する。
     final clearIconFinder = find.byIcon(Icons.close);
     expect(clearIconFinder, findsOneWidget);
     final clearRect = tester.getRect(clearIconFinder);
@@ -218,6 +226,7 @@ void main() {
     expect(find.byKey(const ValueKey('search_11')), findsNothing);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, isEmpty);
+    expect(find.byIcon(Icons.close), findsNothing);
 
     // 戻るボタンで検索を閉じる。
     await tester.tap(find.byTooltip('検索を閉じる'));
