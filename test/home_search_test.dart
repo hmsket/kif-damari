@@ -191,6 +191,32 @@ void main() {
     expect(find.text('タブB'), findsNothing);
   });
 
+  testWidgets('検索フィールドの左に戻るボタンがあり、×で検索文字をクリアできる', (tester) async {
+    await _pumpHomePage(tester);
+    await _search(tester, 'geo');
+
+    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    final backRect = tester.getRect(find.byIcon(Icons.arrow_back));
+    final fieldRect = tester.getRect(find.byType(TextField));
+    expect(backRect.right, lessThanOrEqualTo(fieldRect.left));
+
+    expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
+    await tester.tap(find.byTooltip('検索文字をクリア'));
+    await tester.pumpAndSettle();
+
+    // ×は検索画面を閉じず、入力文字だけをクリアする。
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_11')), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, isEmpty);
+
+    // 戻るボタンで検索を閉じる。
+    await tester.tap(find.byTooltip('検索を閉じる'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
+  });
+
   testWidgets('検索中はタブバーを隠し閉じると元に戻る', (tester) async {
     await _pumpHomePage(tester);
     expect(find.byType(TabBar), findsOneWidget);

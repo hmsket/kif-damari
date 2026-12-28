@@ -249,7 +249,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       targetRect = _computeSearchTargetRect(rootBox);
     } else {
       sourceRect = const Rect.fromLTWH(0, 0, 24, 24);
-      targetRect = const Rect.fromLTWH(16, 4, 320, 48);
+      targetRect = const Rect.fromLTWH(64, 4, 272, 48);
     }
     final requestId = ++_searchRequestId;
     setState(() {
@@ -290,11 +290,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Rect _computeSearchTargetRect(RenderBox rootBox) {
     final padding = MediaQuery.paddingOf(context);
     const fieldHeight = 48.0;
-    final left = padding.left + 16.0;
+    // 左側に戻るボタン（AppBar leading 56px）を置く分だけ右から始める。
+    const backButtonWidth = 56.0;
+    const leftGap = 8.0;
+    final left = padding.left + backButtonWidth + leftGap;
     final right = math.max(left + 1.0, rootBox.size.width - padding.right - 48.0);
     final top =
         padding.top + (kToolbarHeight - fieldHeight) / 2;
     return Rect.fromLTRB(left, top, right, top + fieldHeight);
+  }
+
+  void _clearSearchQuery() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+    });
+    _searchFocusNode.requestFocus();
   }
 
   void _onSearchAnimationStatusChanged(AnimationStatus status) {
@@ -1104,6 +1115,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             // スクロール時の tint で背景色が変わらないようにする。
             surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: !_isSearching,
+            leading: _isSearching
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    tooltip: '検索を閉じる',
+                    onPressed: _closeSearch,
+                  )
+                : null,
             title: _isSearching
                 ? const SizedBox.shrink()
                 : Row(
@@ -1117,8 +1135,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 if (_isSearching) ...[
                   IconButton(
                     icon: const Icon(Icons.close),
-                    tooltip: '検索を閉じる',
-                    onPressed: _closeSearch,
+                    tooltip: '検索文字をクリア',
+                    onPressed: _clearSearchQuery,
                   ),
                 ] else if (_currentMode != AppMode.normal) ...[
                 Row(
