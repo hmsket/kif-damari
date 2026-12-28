@@ -249,7 +249,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       targetRect = _computeSearchTargetRect(rootBox);
     } else {
       sourceRect = const Rect.fromLTWH(0, 0, 24, 24);
-      targetRect = const Rect.fromLTWH(64, 4, 272, 48);
+      targetRect = const Rect.fromLTWH(64, 4, 320, 48);
     }
     final requestId = ++_searchRequestId;
     setState(() {
@@ -294,7 +294,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     const backButtonWidth = 56.0;
     const leftGap = 8.0;
     final left = padding.left + backButtonWidth + leftGap;
-    final right = math.max(left + 1.0, rootBox.size.width - padding.right - 48.0);
+    final right = math.max(left + 1.0, rootBox.size.width - padding.right - 16.0);
     final top =
         padding.top + (kToolbarHeight - fieldHeight) / 2;
     return Rect.fromLTRB(left, top, right, top + fieldHeight);
@@ -490,6 +490,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           prefixIcon: SizedBox(width: 20, height: 20),
           prefixIconConstraints: BoxConstraints(minWidth: 32, minHeight: 32),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.close, size: 20),
+            tooltip: '検索文字をクリア',
+            onPressed: _clearSearchQuery,
+          ),
+          suffixIconConstraints:
+              const BoxConstraints(minWidth: 40, minHeight: 40),
         ),
       ),
     );
@@ -1132,13 +1139,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ],
                   ),
             actions: <Widget>[
-                if (_isSearching) ...[
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: '検索文字をクリア',
-                    onPressed: _clearSearchQuery,
-                  ),
-                ] else if (_currentMode != AppMode.normal) ...[
+                if (!_isSearching && _currentMode != AppMode.normal) ...[
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1178,7 +1179,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                   ],
                 )
-              ] else ...[
+              ] else if (!_isSearching) ...[
                 MenuAnchor(
                   style: AppPopupMenuStyle.menuStyle,
                   builder: (BuildContext context, MenuController controller, Widget? child) {

@@ -200,6 +200,15 @@ void main() {
     final fieldRect = tester.getRect(find.byType(TextField));
     expect(backRect.right, lessThanOrEqualTo(fieldRect.left));
 
+    // クリアボタン（×）は検索フィールドの中にある。
+    final clearIconFinder = find.byIcon(Icons.close);
+    expect(clearIconFinder, findsOneWidget);
+    final clearRect = tester.getRect(clearIconFinder);
+    expect(clearRect.left, greaterThanOrEqualTo(fieldRect.left));
+    expect(clearRect.right, lessThanOrEqualTo(fieldRect.right));
+    expect(clearRect.top, greaterThanOrEqualTo(fieldRect.top));
+    expect(clearRect.bottom, lessThanOrEqualTo(fieldRect.bottom));
+
     expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
     await tester.tap(find.byTooltip('検索文字をクリア'));
     await tester.pumpAndSettle();
