@@ -212,6 +212,15 @@ class KifGridItem extends StatelessWidget {
     );
   }
 
+  /// 盤タイルの幅 [boardSize] で表示したときの盤外枠線の太さ。
+  static double boardLineWidthFor(double boardSize) {
+    final double boardWithStroke =
+        DiagramGenerator.boardSize + DiagramGenerator.boardOuterStrokeWidth;
+    return DiagramGenerator.boardOuterStrokeWidth *
+        boardSize /
+        boardWithStroke;
+  }
+
   Widget _buildSelectionCircle(bool selected) {
     return Container(
       key: ValueKey('kif_select_${kif.id}'),
@@ -285,6 +294,7 @@ class KifGridItem extends StatelessWidget {
           boardSize = math.min(maxWidth, math.max(0, maxHeight - textAreaHeight));
         }
         final bool selected = mode == AppMode.delete && isSelected;
+        final double boardLineWidth = boardLineWidthFor(boardSize);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -320,10 +330,32 @@ class KifGridItem extends StatelessWidget {
                   height: boardSize,
                   child: _buildBoard(),
                 ),
-                // 盤の直下のキャプション。枠線なしで色面だけを角丸に収める。
+                // 盤の直下に、盤の左右端とつながる枠を描く。
+                // 上辺は盤の下辺に接しているため描かない。
                 Container(
                   key: ValueKey('kif_caption_${kif.id}'),
                   color: Color(kif.color ?? 0xFFFFFFFF),
+                  foregroundDecoration: selected
+                      ? null
+                      : BoxDecoration(
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(_cardRadius),
+                          ),
+                          border: Border(
+                            left: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: boardLineWidth,
+                            ),
+                            right: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: boardLineWidth,
+                            ),
+                            bottom: BorderSide(
+                              color: KifTileStyle.cardBorder,
+                              width: boardLineWidth,
+                            ),
+                          ),
+                        ),
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

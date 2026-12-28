@@ -11,6 +11,7 @@ class KifTileStyle {
   static const Color secondaryText = Color(0xFF6E6E73);
   static const Color appleBlue = Color(0xFF0071E3);
   static const Color fill = Color(0xFFF0F0F2);
+  static const Color cardBorder = Color(0xFFD2D2D7);
   static const Color selectionCircleBorder = Color(0xFF8E8E93);
 
   static const EdgeInsets gridPadding = EdgeInsets.all(16);

@@ -119,6 +119,18 @@ void main() {
     final unselectedCaption = tester.widget<Container>(
       find.byKey(const ValueKey('kif_caption_1')),
     );
-    expect(unselectedCaption.foregroundDecoration, isNull);
+    final unselectedBorder =
+        (unselectedCaption.foregroundDecoration! as BoxDecoration).border!
+            as Border;
+    final boardSize =
+        tester.getSize(find.byKey(const ValueKey('board_1'))).width;
+    final expectedLineWidth = KifGridItem.boardLineWidthFor(boardSize);
+    expect(unselectedBorder.top.style, BorderStyle.none);
+    expect(unselectedBorder.left.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.left.color, const Color(0xFFD2D2D7));
+    expect(unselectedBorder.right.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.right.color, const Color(0xFFD2D2D7));
+    expect(unselectedBorder.bottom.width, moreOrLessEquals(expectedLineWidth, epsilon: 0.001));
+    expect(unselectedBorder.bottom.color, const Color(0xFFD2D2D7));
   });
 }
