@@ -208,7 +208,7 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
 
     final count = await TabDao().countTabByName(name);
     if (count > 0) {
-      setState(() => _errorMessage = '同じタブ名が存在しています');
+      setState(() => _errorMessage = 'すでに同じタブ名があります');
       return;
     }
 
