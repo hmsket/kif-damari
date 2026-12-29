@@ -1210,12 +1210,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   menuChildren: [
                     MenuItemButton(
                       style: AppPopupMenuStyle.itemStyle,
+                      leadingIcon: const Icon(Icons.folder_open, size: 20),
                       onPressed: () => showAddTabDialog(context, _refresh),
                       child: const Text('タブを追加'),
                     ),
                     if (tabs.isNotEmpty)
                       MenuItemButton(
                         style: AppPopupMenuStyle.itemStyle,
+                        leadingIcon: const Icon(
+                          Icons.note_add_outlined,
+                          size: 20,
+                        ),
                         onPressed: () => _onAddKifPressed(context, tabs[_currentTabIndex].id!),
                         child: const Text('棋譜を追加'),
                       ),
