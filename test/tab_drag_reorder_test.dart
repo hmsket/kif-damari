@@ -103,9 +103,19 @@ void main() {
     final target = tester.getCenter(find.text('タブC'));
     await gesture.moveTo(target);
     await tester.pump();
+    await tester.pump();
     final proxyAfter = tester.getRect(proxyFinder);
     expect(proxyAfter.left, greaterThan(proxyBefore.left));
     expect(proxyAfter.center.dx, closeTo(target.dx, 2.0));
+    // 追随は横方向のみで、縦位置はタブバー内の元の位置に固定。
+    expect(proxyAfter.top, closeTo(proxyBefore.top, 0.01));
+
+    // 手を離す前から並び順がリアルタイムに入れ替わっている。
+    var bx = tester.getCenter(find.text('タブB')).dx;
+    var cx = tester.getCenter(find.text('タブC')).dx;
+    var ax = tester.getCenter(find.text('タブA')).dx;
+    expect(bx, lessThan(cx));
+    expect(cx, lessThan(ax));
 
     await gesture.up();
     await tester.pumpAndSettle();
@@ -118,9 +128,9 @@ void main() {
     expect(find.text('タブA'), findsOneWidget);
 
     // 画面表示もドラッグ後の並び順になっている。
-    final ax = tester.getCenter(find.text('タブA')).dx;
-    final bx = tester.getCenter(find.text('タブB')).dx;
-    final cx = tester.getCenter(find.text('タブC')).dx;
+    ax = tester.getCenter(find.text('タブA')).dx;
+    bx = tester.getCenter(find.text('タブB')).dx;
+    cx = tester.getCenter(find.text('タブC')).dx;
     expect(bx, lessThan(cx));
     expect(cx, lessThan(ax));
   });

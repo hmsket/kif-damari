@@ -73,7 +73,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _currentTabIndex = 0;
 
   final Map<int, GlobalKey<KifListWidgetState>> _listKeys = {};
-  final Map<int, GlobalKey> _tabKeys = {};
+  final List<GlobalKey> _tabSlotKeys = [];
   final Map<int, Set<int>> _selectedKifIdsByTab = {};
   final Map<int, int> _tabKifCounts = {};
   final GlobalKey _listAreaKey = GlobalKey();
@@ -604,15 +604,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
-  /// 並び替えモードでタブを長押しドラッグしたときの開始位置。
-  int? _tabDragFromIndex;
+  /// 並び替えモードでタブを長押しドラッグしたときの状態。
+  List<TabEntity>? _tabDragTabs;
+  List<TabEntity>? _tabDragInitialTabs;
 
   /// ドラッグ中タブを追従表示するオーバーレイ。
   final ValueNotifier<Offset> _tabDragPosition =
       ValueNotifier<Offset>(Offset.zero);
   OverlayEntry? _tabDragOverlayEntry;
   Offset _tabDragGrabOffset = Offset.zero;
+  double _tabDragFixedTop = 0;
   int? _draggingTabId;
+
+  Rect? _tabSlotRectAt(int index) {
+    if (index < 0 || index >= _tabSlotKeys.length) return null;
+    final renderObject =
+        _tabSlotKeys[index].currentContext?.findRenderObject();
+    if (renderObject is! RenderBox ||
+        !renderObject.attached ||
+        !renderObject.hasSize) {
+      return null;
+    }
+    return renderObject.localToGlobal(Offset.zero) & renderObject.size;
+  }
 
   void _handleTabSortDragStart(
     BuildContext context,
@@ -620,28 +634,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     int index,
     LongPressStartDetails details,
   ) {
-    if (_currentMode != AppMode.sort || index >= tabs.length) return;
+    if (_currentMode != AppMode.sort || index < 0 || index >= tabs.length) {
+      return;
+    }
     final tab = tabs[index];
     final tabId = tab.id;
     if (tabId == null) return;
 
-    _tabDragFromIndex = index;
     _draggingTabId = tabId;
+    _tabDragTabs = List<TabEntity>.from(tabs);
+    _tabDragInitialTabs = List<TabEntity>.from(tabs);
 
-    final renderObject = _tabKeys[tabId]?.currentContext?.findRenderObject();
-    Rect tabContentRect;
-    if (renderObject is RenderBox &&
-        renderObject.attached &&
-        renderObject.hasSize) {
-      tabContentRect =
-          renderObject.localToGlobal(Offset.zero) & renderObject.size;
-    } else {
-      tabContentRect = Rect.fromCenter(
-        center: details.globalPosition,
-        width: 80,
-        height: 24,
-      );
-    }
+    final Rect tabContentRect = _tabSlotRectAt(index) ??
+        Rect.fromCenter(
+          center: details.globalPosition,
+          width: 80,
+          height: 24,
+        );
 
     const double tabChipHeight = 48.0;
     const double tabChipHorizontalPadding = 16.0;
@@ -652,6 +661,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       tabChipHeight,
     );
     _tabDragGrabOffset = details.globalPosition - tabChipRect.topLeft;
+    _tabDragFixedTop = tabChipRect.top;
     _tabDragPosition.value = tabChipRect.topLeft;
 
     final isSelected = tabId == _activeTabId;
@@ -668,34 +678,125 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _handleTabSortDragUpdate(LongPressMoveUpdateDetails details) {
-    if (_tabDragFromIndex == null) return;
-    _tabDragPosition.value = details.globalPosition - _tabDragGrabOffset;
+    if (_draggingTabId == null) return;
+    // 追随は横方向のみ。縦位置はタブバー内の元の位置に固定する。
+    _tabDragPosition.value = Offset(
+      details.globalPosition.dx - _tabDragGrabOffset.dx,
+      _tabDragFixedTop,
+    );
+    _updateTabOrderDuringDrag(details.globalPosition.dx);
   }
 
-  void _handleTabSortDragEnd(
-    List<TabEntity> tabs,
-    LongPressEndDetails details,
-  ) {
-    final fromIndex = _tabDragFromIndex;
+  void _handleTabSortDragEnd(LongPressEndDetails details) {
+    if (_draggingTabId == null) {
+      _clearTabDragState();
+      return;
+    }
+    _updateTabOrderDuringDrag(details.globalPosition.dx);
+    final finalTabs = _tabDragTabs;
+    final initialTabs = _tabDragInitialTabs;
     _clearTabDragState();
-    if (_currentMode != AppMode.sort || fromIndex == null) return;
-    final toIndex = _tabIndexAtGlobalPosition(tabs, details.globalPosition);
-    if (toIndex != null && toIndex != fromIndex) {
-      _reorderTabsByDrag(tabs, fromIndex, toIndex);
+    if (finalTabs == null || initialTabs == null) return;
+    if (!_sameTabOrder(finalTabs, initialTabs)) {
+      _persistTabOrder(finalTabs);
     }
   }
 
   void _handleTabSortDragCancel() {
+    final initialTabs = _tabDragInitialTabs;
+    final currentTabs = _tabDragTabs;
     _clearTabDragState();
+    if (initialTabs != null &&
+        currentTabs != null &&
+        !_sameTabOrder(initialTabs, currentTabs)) {
+      _applyTabOrderLocally(initialTabs);
+    }
   }
 
   void _clearTabDragState() {
-    _tabDragFromIndex = null;
     _tabDragOverlayEntry?.remove();
     _tabDragOverlayEntry = null;
+    _tabDragTabs = null;
+    _tabDragInitialTabs = null;
     if (_draggingTabId != null) {
       _draggingTabId = null;
       if (mounted) setState(() {});
+    }
+  }
+
+  bool _sameTabOrder(List<TabEntity> a, List<TabEntity> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
+  }
+
+  void _updateTabOrderDuringDrag(double pointerX) {
+    final tabs = _tabDragTabs;
+    final draggedId = _draggingTabId;
+    if (tabs == null || draggedId == null) return;
+    final currentIndex =
+        tabs.indexWhere((tab) => tab.id == draggedId);
+    if (currentIndex < 0) return;
+
+    // つかんでいるタブの現在の枠内にいるときは入れ替えない。
+    final draggedRect = _tabSlotRectAt(currentIndex);
+    if (draggedRect != null &&
+        pointerX >= draggedRect.left &&
+        pointerX <= draggedRect.right) {
+      return;
+    }
+
+    // ポインタに一番近い他のタブの位置へリアルタイムに入れ替える。
+    int? targetIndex;
+    double nearestDistance = double.infinity;
+    for (var i = 0; i < tabs.length; i++) {
+      if (i == currentIndex) continue;
+      final rect = _tabSlotRectAt(i);
+      if (rect == null) continue;
+      final distance = (pointerX - rect.center.dx).abs();
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        targetIndex = i;
+      }
+    }
+    if (targetIndex == null || targetIndex == currentIndex) return;
+
+    final reordered = List<TabEntity>.from(tabs);
+    final moved = reordered.removeAt(currentIndex);
+    reordered.insert(targetIndex, moved);
+    _tabDragTabs = reordered;
+    _applyTabOrderLocally(reordered);
+  }
+
+  void _applyTabOrderLocally(List<TabEntity> reordered) {
+    final activeId = _activeTabId;
+    final newActiveIndex = activeId == null
+        ? -1
+        : reordered.indexWhere((tab) => tab.id == activeId);
+    setState(() {
+      _tabsFuture = Future.value(reordered);
+      if (newActiveIndex >= 0) {
+        _currentTabIndex = newActiveIndex;
+      }
+    });
+    final controller = _tabController;
+    if (controller != null && newActiveIndex >= 0) {
+      if (controller.index != newActiveIndex) {
+        controller.index = newActiveIndex;
+      }
+    }
+  }
+
+  Future<void> _persistTabOrder(List<TabEntity> tabs) async {
+    try {
+      await _tabDao.updateAllTabOrders(tabs);
+    } catch (e) {
+      debugPrint('タブの並び替えに失敗しました: $e');
+      if (mounted) {
+        ShowErrorSnackbar.show(context, 'タブを並び替えできませんでした');
+      }
     }
   }
 
@@ -751,84 +852,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  int? _tabIndexAtGlobalPosition(
-    List<TabEntity> tabs,
-    Offset globalPosition,
-  ) {
-    int? nearestIndex;
-    double nearestDistance = double.infinity;
-    for (var i = 0; i < tabs.length; i++) {
-      final tabId = tabs[i].id;
-      if (tabId == null) continue;
-      final renderObject =
-          _tabKeys[tabId]?.currentContext?.findRenderObject();
-      if (renderObject is! RenderBox ||
-          !renderObject.attached ||
-          !renderObject.hasSize) {
-        continue;
-      }
-      final rect =
-          renderObject.localToGlobal(Offset.zero) & renderObject.size;
-      if (globalPosition.dx >= rect.left &&
-          globalPosition.dx <= rect.right) {
-        return i;
-      }
-      final distance = (globalPosition.dx - rect.center.dx).abs();
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestIndex = i;
-      }
-    }
-    return nearestIndex;
-  }
 
-  Future<void> _reorderTabsByDrag(
-    List<TabEntity> tabs,
-    int fromIndex,
-    int toIndex,
-  ) async {
-    if (fromIndex < 0 || fromIndex >= tabs.length) return;
-    final int targetIndex = toIndex.clamp(0, tabs.length - 1).toInt();
-    if (fromIndex == targetIndex) return;
-
-    final reordered = List<TabEntity>.from(tabs);
-    final moved = reordered.removeAt(fromIndex);
-    reordered.insert(targetIndex, moved);
-
-    try {
-      await _tabDao.updateAllTabOrders(reordered);
-    } catch (e) {
-      debugPrint('タブの並び替えに失敗しました: $e');
-      if (mounted) {
-        ShowErrorSnackbar.show(context, 'タブを並び替えできませんでした');
-      }
-      return;
-    }
-    if (!mounted) return;
-
-    final activeId = _activeTabId;
-    final newActiveIndex = activeId == null
-        ? -1
-        : reordered.indexWhere((tab) => tab.id == activeId);
-    setState(() {
-      _tabsFuture = Future.value(reordered);
-      if (newActiveIndex >= 0) {
-        _currentTabIndex = newActiveIndex;
-      }
-    });
-    final controller = _tabController;
-    if (controller != null && newActiveIndex >= 0) {
-      if (controller.index != newActiveIndex) {
-        controller.index = newActiveIndex;
-      }
-    }
-  }
 
   /// 選択中のタブがタブバー内に収まるまで横スクロールする。
   void _ensureSelectedTabVisible() {
-    final tabId = _activeTabId;
-    if (tabId == null) return;
-    final tabContext = _tabKeys[tabId]?.currentContext;
+    final index = _tabController?.index ?? _currentTabIndex;
+    if (index < 0 || index >= _tabSlotKeys.length) return;
+    final tabContext = _tabSlotKeys[index].currentContext;
     if (tabContext == null) return;
     Scrollable.ensureVisible(
       tabContext,
@@ -1291,6 +1321,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         }
 
         final tabs = snapshot.data ?? [];
+        while (_tabSlotKeys.length < tabs.length) {
+          _tabSlotKeys.add(GlobalKey());
+        }
+        if (_tabSlotKeys.length > tabs.length) {
+          _tabSlotKeys.removeRange(tabs.length, _tabSlotKeys.length);
+        }
         final selectedCount = _getSelectedCount(tabs);
         final hasSelection = selectedCount > 0;
 
@@ -1583,10 +1619,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       ? true
                                       : null;
                           final row = Row(
-                            key: _tabKeys.putIfAbsent(
-                              tabId,
-                              () => GlobalKey(),
-                            ),
+                            key: _tabSlotKeys[index],
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_currentMode == AppMode.delete)
@@ -1641,8 +1674,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                   ),
                               onLongPressMoveUpdate:
                                   _handleTabSortDragUpdate,
-                              onLongPressEnd: (details) =>
-                                  _handleTabSortDragEnd(tabs, details),
+                              onLongPressEnd: _handleTabSortDragEnd,
                               onLongPressCancel: _handleTabSortDragCancel,
                               child: Opacity(
                                 opacity: _draggingTabId == tabId ? 0.25 : 1.0,
