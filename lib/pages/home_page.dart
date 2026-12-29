@@ -233,6 +233,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _loadTabs() {
+    _tabsOverride = null;
     _tabsFuture = _tabDao.getAllTabs();
   }
 
@@ -608,6 +609,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   List<TabEntity>? _tabDragTabs;
   List<TabEntity>? _tabDragInitialTabs;
 
+  /// ドラッグ中のリアルタイム並び替えを即座に画面へ反映するための上書き。
+  List<TabEntity>? _tabsOverride;
+
   /// ドラッグ中タブを追従表示するオーバーレイ。
   final ValueNotifier<Offset> _tabDragPosition =
       ValueNotifier<Offset>(Offset.zero);
@@ -736,32 +740,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final tabs = _tabDragTabs;
     final draggedId = _draggingTabId;
     if (tabs == null || draggedId == null) return;
-    final currentIndex =
-        tabs.indexWhere((tab) => tab.id == draggedId);
+    final currentIndex = tabs.indexWhere((tab) => tab.id == draggedId);
     if (currentIndex < 0) return;
 
-    // つかんでいるタブの現在の枠内にいるときは入れ替えない。
-    final draggedRect = _tabSlotRectAt(currentIndex);
-    if (draggedRect != null &&
-        pointerX >= draggedRect.left &&
-        pointerX <= draggedRect.right) {
-      return;
+    // 隣のタブの中心を越えたときだけ入れ替える。右端・左端を越えて
+    // ドラッグしても端で止まり、高速な往復切り替えは起きない。
+    int targetIndex = currentIndex;
+    while (targetIndex < tabs.length - 1) {
+      final nextRect = _tabSlotRectAt(targetIndex + 1);
+      if (nextRect == null || pointerX < nextRect.center.dx) break;
+      targetIndex++;
     }
-
-    // ポインタに一番近い他のタブの位置へリアルタイムに入れ替える。
-    int? targetIndex;
-    double nearestDistance = double.infinity;
-    for (var i = 0; i < tabs.length; i++) {
-      if (i == currentIndex) continue;
-      final rect = _tabSlotRectAt(i);
-      if (rect == null) continue;
-      final distance = (pointerX - rect.center.dx).abs();
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        targetIndex = i;
-      }
+    while (targetIndex > 0) {
+      final prevRect = _tabSlotRectAt(targetIndex - 1);
+      if (prevRect == null || pointerX > prevRect.center.dx) break;
+      targetIndex--;
     }
-    if (targetIndex == null || targetIndex == currentIndex) return;
+    if (targetIndex == currentIndex) return;
 
     final reordered = List<TabEntity>.from(tabs);
     final moved = reordered.removeAt(currentIndex);
@@ -776,6 +771,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ? -1
         : reordered.indexWhere((tab) => tab.id == activeId);
     setState(() {
+      _tabsOverride = reordered;
       _tabsFuture = Future.value(reordered);
       if (newActiveIndex >= 0) {
         _currentTabIndex = newActiveIndex;
@@ -1320,7 +1316,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
 
-        final tabs = snapshot.data ?? [];
+        final snapshotTabs = snapshot.data ?? [];
+        final tabs = _tabsOverride ?? snapshotTabs;
         while (_tabSlotKeys.length < tabs.length) {
           _tabSlotKeys.add(GlobalKey());
         }
