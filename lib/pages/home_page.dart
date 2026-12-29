@@ -125,7 +125,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _tabReorderController = AnimationController(
       vsync: this,
       duration: _tabReorderAnimationDuration,
-    );
+    )..addStatusListener((_) {
+        if (mounted) setState(() {});
+      });
     _settingsListenable = _settings.listenable;
     _settingsListenable.addListener(_onSettingsChanged);
     _loadTabs();
@@ -631,7 +633,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int? _draggingTabId;
 
   static const double _tabChipHeight = 36.0;
-  static const double _tabChipHorizontalPadding = 12.0;
   static const double _tabChipRadius = 18.0;
 
   Rect? _tabSlotRectAt(int index) {
@@ -671,9 +672,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         );
 
     final Rect tabChipRect = Rect.fromLTWH(
-      tabContentRect.left - _tabChipHorizontalPadding,
+      tabContentRect.left,
       tabContentRect.center.dy - _tabChipHeight / 2,
-      tabContentRect.width + _tabChipHorizontalPadding * 2,
+      tabContentRect.width,
       _tabChipHeight,
     );
     _tabDragGrabOffset = details.globalPosition - tabChipRect.topLeft;
@@ -803,7 +804,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return;
     }
 
-    const double labelPadding = 16.0;
+    final double labelPadding =
+        _currentMode == AppMode.sort ? 4.0 : 16.0;
     double left = firstRect.left - labelPadding;
     final newCenters = <int, double>{};
     for (final tab in newTabs) {
@@ -1424,6 +1426,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 activeIndex < tabs.length
             ? tabs[activeIndex].id
             : null;
+        final bool useInlineSelectedBadge =
+            _currentMode == AppMode.sort &&
+                (_draggingTabId != null ||
+                    _tabReorderController.isAnimating);
 
         return PopScope(
           // 検索中は戻る操作で検索を閉じる。編集・並び替え・削除モードでは
@@ -1640,6 +1646,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
+                        // 並び替えモードではタブ内に選択バッジを描くため、
+                        // 左右パディングを調整してタブ幅を維持する。
+                        labelPadding: _currentMode == AppMode.sort
+                            ? const EdgeInsets.symmetric(horizontal: 4)
+                            : null,
                         // 選択中タブは #333333 背景の角丸バッジ＋白文字で表示し、
                         // 未選択は白背景・グレー文字。
                         labelColor: Colors.white,
@@ -1651,7 +1662,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
                         indicator: BoxDecoration(
-                          color: KifTileStyle.selectedTabBackground,
+                          color: useInlineSelectedBadge
+                              ? Colors.transparent
+                              : KifTileStyle.selectedTabBackground,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         indicatorSize: TabBarIndicatorSize.tab,
@@ -1724,10 +1737,42 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               Text(t.title),
                             ],
                           );
+                          Widget tabRowVisual = row;
+                          if (_currentMode == AppMode.sort) {
+                            tabRowVisual = Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                alignment: Alignment.center,
+                                children: [
+                                  if (useInlineSelectedBadge &&
+                                      tabId == _activeTabId)
+                                    Positioned(
+                                      left: -12,
+                                      right: -12,
+                                      top: -7,
+                                      bottom: -9,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: KifTileStyle
+                                              .selectedTabBackground,
+                                          borderRadius: BorderRadius.circular(
+                                            _tabChipRadius,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  row,
+                                ],
+                              ),
+                            );
+                          }
                           final animatedRow = AnimatedBuilder(
                             key: _tabSlotKeys[index],
                             animation: _tabReorderController,
-                            child: row,
+                            child: tabRowVisual,
                             builder: (context, child) {
                               final startOffset =
                                   _tabReorderStartOffsets[tabId] ?? 0.0;
