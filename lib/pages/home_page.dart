@@ -464,6 +464,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   Widget _buildSearchField() {
+    // タブ名・棋譜カードと同じ Noto Sans JP にそろえる。
+    final String? fontFamily =
+        widget.useGoogleFonts ? GoogleFonts.notoSansJp().fontFamily : null;
     return Material(
       type: MaterialType.transparency,
       child: TextField(
@@ -471,6 +474,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         focusNode: _searchFocusNode,
         autofocus: true,
         textInputAction: TextInputAction.search,
+        style: TextStyle(fontFamily: fontFamily),
         onChanged: (value) {
           setState(() {
             _searchQuery = value;
@@ -478,7 +482,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         },
         decoration: InputDecoration(
           hintText: '棋譜を検索',
-          hintStyle: const TextStyle(color: KifTileStyle.secondaryText),
+          hintStyle: TextStyle(
+            color: KifTileStyle.secondaryText,
+            fontFamily: fontFamily,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide.none,
