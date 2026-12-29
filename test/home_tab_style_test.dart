@@ -216,8 +216,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を並び替え'));
-    await tester.pumpAndSettle();
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,

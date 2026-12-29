@@ -69,10 +69,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
-    expect(find.text('棋譜を並び替え'), findsOneWidget);
-
-    await tester.tap(find.text('棋譜を並び替え'));
-    await tester.pumpAndSettle();
 
     expect(find.text('並び替えモード'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -84,8 +80,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('並び替え'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();
 
     expect(find.text('並び替えモード'), findsOneWidget);
@@ -99,8 +93,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('並び替え'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を並び替え'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.check));

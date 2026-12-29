@@ -74,8 +74,6 @@ Future<void> _enterSortMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('並び替え'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を並び替え'));
-  await tester.pumpAndSettle();
   expect(find.text('並び替えモード'), findsOneWidget);
 }
 
@@ -112,7 +110,7 @@ void main() {
     await _enterSortMode(tester);
 
     expect(find.byType(SortGuideBadge), findsOneWidget);
-    expect(find.text('棋譜を長押しして移動'), findsOneWidget);
+    expect(find.text('タブ・棋譜を長押しして移動'), findsOneWidget);
     expect(find.text(SortGuideBadge.message), findsOneWidget);
 
     final badge = tester.widget<Container>(

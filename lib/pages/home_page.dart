@@ -32,7 +32,6 @@ import 'package:kifdamari/dialogs/add_tab_dialog.dart';
 import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
 import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
-import 'package:kifdamari/dialogs/sort_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
 import 'package:kifdamari/widgets/kif_list_item.dart';
@@ -602,6 +601,104 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         if (!mounted) return;
         _ensureSelectedTabVisible();
       });
+    }
+  }
+
+  /// 並び替えモードでタブを長押しドラッグしたときの開始位置。
+  int? _tabDragFromIndex;
+
+  void _handleTabSortDragStart(int index) {
+    if (_currentMode != AppMode.sort) return;
+    _tabDragFromIndex = index;
+  }
+
+  void _handleTabSortDragEnd(
+    List<TabEntity> tabs,
+    LongPressEndDetails details,
+  ) {
+    final fromIndex = _tabDragFromIndex;
+    _tabDragFromIndex = null;
+    if (_currentMode != AppMode.sort || fromIndex == null) return;
+    final toIndex = _tabIndexAtGlobalPosition(tabs, details.globalPosition);
+    if (toIndex != null && toIndex != fromIndex) {
+      _reorderTabsByDrag(tabs, fromIndex, toIndex);
+    }
+  }
+
+  void _handleTabSortDragCancel() {
+    _tabDragFromIndex = null;
+  }
+
+  int? _tabIndexAtGlobalPosition(
+    List<TabEntity> tabs,
+    Offset globalPosition,
+  ) {
+    int? nearestIndex;
+    double nearestDistance = double.infinity;
+    for (var i = 0; i < tabs.length; i++) {
+      final tabId = tabs[i].id;
+      if (tabId == null) continue;
+      final renderObject =
+          _tabKeys[tabId]?.currentContext?.findRenderObject();
+      if (renderObject is! RenderBox ||
+          !renderObject.attached ||
+          !renderObject.hasSize) {
+        continue;
+      }
+      final rect =
+          renderObject.localToGlobal(Offset.zero) & renderObject.size;
+      if (globalPosition.dx >= rect.left &&
+          globalPosition.dx <= rect.right) {
+        return i;
+      }
+      final distance = (globalPosition.dx - rect.center.dx).abs();
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = i;
+      }
+    }
+    return nearestIndex;
+  }
+
+  Future<void> _reorderTabsByDrag(
+    List<TabEntity> tabs,
+    int fromIndex,
+    int toIndex,
+  ) async {
+    if (fromIndex < 0 || fromIndex >= tabs.length) return;
+    final int targetIndex = toIndex.clamp(0, tabs.length - 1).toInt();
+    if (fromIndex == targetIndex) return;
+
+    final reordered = List<TabEntity>.from(tabs);
+    final moved = reordered.removeAt(fromIndex);
+    reordered.insert(targetIndex, moved);
+
+    try {
+      await _tabDao.updateAllTabOrders(reordered);
+    } catch (e) {
+      debugPrint('タブの並び替えに失敗しました: $e');
+      if (mounted) {
+        ShowErrorSnackbar.show(context, 'タブを並び替えできませんでした');
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    final activeId = _activeTabId;
+    final newActiveIndex = activeId == null
+        ? -1
+        : reordered.indexWhere((tab) => tab.id == activeId);
+    setState(() {
+      _tabsFuture = Future.value(reordered);
+      if (newActiveIndex >= 0) {
+        _currentTabIndex = newActiveIndex;
+      }
+    });
+    final controller = _tabController;
+    if (controller != null && newActiveIndex >= 0) {
+      if (controller.index != newActiveIndex) {
+        controller.index = newActiveIndex;
+      }
     }
   }
 
@@ -1243,35 +1340,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         : null,
                   ),
                 if (_settings.showHomeHeaderSort)
-                  MenuAnchor(
-                    style: AppPopupMenuStyle.menuStyle,
-                    builder: (BuildContext context, MenuController controller, Widget? child) {
-                      return IconButton(
-                        icon: const Icon(Icons.swap_vert_outlined),
-                        tooltip: '並び替え',
-                        onPressed: tabs.isNotEmpty
-                            ? () {
-                                if (controller.isOpen) {
-                                  controller.close();
-                                } else {
-                                  controller.open();
-                                }
-                              }
-                            : null,
-                      );
-                    },
-                    menuChildren: [
-                      MenuItemButton(
-                        style: AppPopupMenuStyle.itemStyle,
-                        onPressed: () => showSortTabsDialog(context, tabs, _refresh),
-                        child: const Text('タブを並び替え'),
-                      ),
-                      MenuItemButton(
-                        style: AppPopupMenuStyle.itemStyle,
-                        onPressed: () => _updateMode(AppMode.sort),
-                        child: const Text('棋譜を並び替え'),
-                      ),
-                    ],
+                  IconButton(
+                    icon: const Icon(Icons.swap_vert_outlined),
+                    tooltip: '並び替え',
+                    onPressed: tabs.isNotEmpty
+                        ? () => _updateMode(AppMode.sort)
+                        : null,
                   ),
                 if (_settings.showHomeHeaderDelete)
                   MenuAnchor(
@@ -1318,7 +1392,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     showDeleteInHeader: _settings.showHomeHeaderDelete,
                     enabled: tabs.isNotEmpty,
                     onEdit: () => _updateMode(AppMode.edit),
-                    onSortTabs: () => showSortTabsDialog(context, tabs, _refresh),
                     onSortKifs: () => _updateMode(AppMode.sort),
                     onDeleteTabs: () => showDeleteTabsDialog(
                       context,
@@ -1365,7 +1438,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           Colors.transparent,
                         ),
                         dividerColor: Colors.transparent,
-                        tabs: tabs.map((t) {
+                        tabs: tabs.asMap().entries.map((entry) {
+                          final int index = entry.key;
+                          final TabEntity t = entry.value;
                           final tabId = t.id!;
                           final tabState = _listKeys[tabId]?.currentState;
                           final selectedIds =
@@ -1382,50 +1457,62 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           selectedIds.length >= tabKifCount
                                       ? true
                                       : null;
+                          final row = Row(
+                            key: _tabKeys.putIfAbsent(
+                              tabId,
+                              () => GlobalKey(),
+                            ),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_currentMode == AppMode.delete)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: Checkbox(
+                                      key: ValueKey('tab_select_$tabId'),
+                                      tristate: true,
+                                      value: tabSelectionValue,
+                                      onChanged: canSelectTab
+                                          ? (_) => _toggleTabSelection(t)
+                                          : null,
+                                      visualDensity: VisualDensity.compact,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ),
+                              if (_currentMode == AppMode.edit)
+                                GestureDetector(
+                                  onTap: () => showEditTabDialog(context, t, _refresh),
+                                  child: const Padding(
+                                    padding: EdgeInsets.fromLTRB(0, 4, 8, 4),
+                                    child: CircularIconBackground(
+                                      size: 28,
+                                      child: Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                        color: Colors.green,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Text(t.title),
+                            ],
+                          );
+                          if (_currentMode != AppMode.sort) {
+                            return Tab(child: row);
+                          }
                           return Tab(
-                            child: Row(
-                              key: _tabKeys.putIfAbsent(
-                                tabId,
-                                () => GlobalKey(),
-                              ),
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_currentMode == AppMode.delete)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                    child: SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: Checkbox(
-                                        key: ValueKey('tab_select_$tabId'),
-                                        tristate: true,
-                                        value: tabSelectionValue,
-                                        onChanged: canSelectTab
-                                            ? (_) => _toggleTabSelection(t)
-                                            : null,
-                                        visualDensity: VisualDensity.compact,
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                    ),
-                                  ),
-                                if (_currentMode == AppMode.edit)
-                                  GestureDetector(
-                                    onTap: () => showEditTabDialog(context, t, _refresh),
-                                    child: const Padding(
-                                      padding: EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                      child: CircularIconBackground(
-                                        size: 28,
-                                        child: Icon(
-                                          Icons.edit_outlined,
-                                          size: 20,
-                                          color: Colors.green,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                Text(t.title),
-                              ],
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPressStart: (details) =>
+                                  _handleTabSortDragStart(index),
+                              onLongPressEnd: (details) =>
+                                  _handleTabSortDragEnd(tabs, details),
+                              onLongPressCancel: _handleTabSortDragCancel,
+                              child: row,
                             ),
                           );
                         }).toList(),

@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 
-enum _MoreMenuSection { sort, delete }
+enum _MoreMenuSection { delete }
 
 /// ホーム画面ヘッダーの ⋮ メニュー。
 ///
-/// 並び替え・削除は、その場で子項目を字下げして展開するアコーディオン形式。
+/// 削除は、その場で子項目を字下げして展開するアコーディオン形式。
 class HomeHeaderMoreMenu extends StatefulWidget {
   final bool showEditInHeader;
   final bool showSortInHeader;
   final bool showDeleteInHeader;
   final bool enabled;
   final VoidCallback onEdit;
-  final VoidCallback onSortTabs;
   final VoidCallback onSortKifs;
   final VoidCallback onDeleteTabs;
   final VoidCallback onDeleteKifs;
@@ -24,7 +23,6 @@ class HomeHeaderMoreMenu extends StatefulWidget {
     required this.showDeleteInHeader,
     required this.enabled,
     required this.onEdit,
-    required this.onSortTabs,
     required this.onSortKifs,
     required this.onDeleteTabs,
     required this.onDeleteKifs,
@@ -87,21 +85,13 @@ class _HomeHeaderMoreMenuState extends State<HomeHeaderMoreMenu> {
             onPressed: widget.enabled ? widget.onEdit : null,
             child: const Text('編集'),
           ),
-        if (showSortItem) ...[
+        if (showSortItem)
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
             leadingIcon: const Icon(Icons.swap_vert_outlined, size: 20),
-            closeOnActivate: false,
-            onPressed: widget.enabled
-                ? () => _toggleSection(_MoreMenuSection.sort)
-                : null,
+            onPressed: widget.enabled ? widget.onSortKifs : null,
             child: const Text('並び替え'),
           ),
-          if (_expandedSection == _MoreMenuSection.sort) ...[
-            _childItem('タブを並び替え', widget.onSortTabs),
-            _childItem('棋譜を並び替え', widget.onSortKifs),
-          ],
-        ],
         if (showDeleteItem) ...[
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,

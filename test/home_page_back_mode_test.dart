@@ -103,8 +103,6 @@ Future<void> _enterSortMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('並び替え'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を並び替え'));
-  await tester.pumpAndSettle();
   expect(find.text('並び替えモード'), findsOneWidget);
 }
 
