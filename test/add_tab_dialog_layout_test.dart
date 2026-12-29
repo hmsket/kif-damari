@@ -34,5 +34,25 @@ void main() {
     expect(find.text('タブ名を入力'), findsNothing);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration!.hintText, isNull);
+
+    // 未入力のときは追加ボタンを非活性にする。
+    ElevatedButton add() => tester.widget<ElevatedButton>(addButton);
+    expect(add().onPressed, isNull);
+
+    // 空白のみでも非活性のまま。
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(add().onPressed, isNull);
+
+    // 入力すると活性化する。
+    await tester.enterText(find.byType(TextField), '新しいタブ');
+    await tester.pump();
+    expect(add().onPressed, isNotNull);
+
+    // 未入力に戻すと非活性になり、入力エラーも表示しない。
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(add().onPressed, isNull);
+    expect(find.text('タブ名を入力してください'), findsNothing);
   });
 }

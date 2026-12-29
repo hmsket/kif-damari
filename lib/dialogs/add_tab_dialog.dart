@@ -122,9 +122,9 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
                   ),
                 ),
                 onChanged: (value) {
-                  if (_errorMessage != null) {
-                    setState(() => _errorMessage = null);
-                  }
+                  setState(() {
+                    if (_errorMessage != null) _errorMessage = null;
+                  });
                 },
               ),
               const SizedBox(height: 28),
@@ -167,7 +167,9 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
                   // 追加ボタン（右半分）
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _submitData,
+                      onPressed: _controller.text.trim().isEmpty
+                          ? null
+                          : _submitData,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF222222),
                         foregroundColor: Colors.white,
@@ -202,12 +204,7 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
 
   Future<void> _submitData() async {
     final name = _controller.text.trim();
-    if (name.isEmpty) {
-      setState(() {
-        _errorMessage = 'タブ名を入力してください';
-      });
-      return;
-    }
+    if (name.isEmpty) return;
 
     final count = await TabDao().countTabByName(name);
     if (count > 0) {
