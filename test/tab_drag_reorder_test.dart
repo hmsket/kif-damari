@@ -103,7 +103,7 @@ void main() {
     final target = tester.getCenter(find.text('タブC'));
     await gesture.moveTo(target);
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
     final proxyAfter = tester.getRect(proxyFinder);
     expect(proxyAfter.left, greaterThan(proxyBefore.left));
     expect(proxyAfter.center.dx, closeTo(target.dx, 2.0));

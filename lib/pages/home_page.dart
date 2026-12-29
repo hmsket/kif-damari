@@ -122,6 +122,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       vsync: this,
       duration: _searchAnimationDuration,
     )..addStatusListener(_onSearchAnimationStatusChanged);
+    _tabReorderController = AnimationController(
+      vsync: this,
+      duration: _tabReorderAnimationDuration,
+    );
     _settingsListenable = _settings.listenable;
     _settingsListenable.addListener(_onSettingsChanged);
     _loadTabs();
@@ -612,6 +616,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   /// ドラッグ中のリアルタイム並び替えを即座に画面へ反映するための上書き。
   List<TabEntity>? _tabsOverride;
 
+  static const Duration _tabReorderAnimationDuration =
+      Duration(milliseconds: 180);
+  static const Curve _tabReorderCurve = Curves.easeOutCubic;
+  late final AnimationController _tabReorderController;
+  Map<int, double> _tabReorderStartOffsets = {};
+
   /// ドラッグ中タブを追従表示するオーバーレイ。
   final ValueNotifier<Offset> _tabDragPosition =
       ValueNotifier<Offset>(Offset.zero);
@@ -713,6 +723,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (initialTabs != null &&
         currentTabs != null &&
         !_sameTabOrder(initialTabs, currentTabs)) {
+      _animateTabReorder(currentTabs, initialTabs);
       _applyTabOrderLocally(initialTabs);
     }
   }
@@ -761,8 +772,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final reordered = List<TabEntity>.from(tabs);
     final moved = reordered.removeAt(currentIndex);
     reordered.insert(targetIndex, moved);
+    _animateTabReorder(tabs, reordered);
     _tabDragTabs = reordered;
     _applyTabOrderLocally(reordered);
+  }
+
+  /// 並び替え前後のスロット位置から、各タブを旧位置から新位置へ
+  /// スライドさせるためのアニメーションを開始する。
+  void _animateTabReorder(
+    List<TabEntity> oldTabs,
+    List<TabEntity> newTabs,
+  ) {
+    final oldRects = <int, Rect>{};
+    for (var i = 0; i < oldTabs.length; i++) {
+      final id = oldTabs[i].id;
+      if (id == null) continue;
+      final rect = _tabSlotRectAt(i);
+      if (rect != null) oldRects[id] = rect;
+    }
+    if (oldRects.isEmpty || newTabs.isEmpty) {
+      _tabReorderStartOffsets = {};
+      return;
+    }
+    final firstId = oldTabs.first.id;
+    final firstRect = firstId == null ? null : oldRects[firstId];
+    if (firstRect == null) {
+      _tabReorderStartOffsets = {};
+      return;
+    }
+
+    const double labelPadding = 16.0;
+    double left = firstRect.left - labelPadding;
+    final newCenters = <int, double>{};
+    for (final tab in newTabs) {
+      final id = tab.id;
+      if (id == null) continue;
+      final double rowWidth = oldRects[id]?.width ?? firstRect.width;
+      newCenters[id] = left + labelPadding + rowWidth / 2;
+      left += rowWidth + labelPadding * 2;
+    }
+
+    final double currentT = _tabReorderController.isAnimating
+        ? _tabReorderCurve.transform(_tabReorderController.value)
+        : 1.0;
+    final offsets = <int, double>{};
+    for (final tab in newTabs) {
+      final id = tab.id;
+      if (id == null) continue;
+      final oldRect = oldRects[id];
+      final newCenter = newCenters[id];
+      if (oldRect == null || newCenter == null) continue;
+      final residual =
+          (_tabReorderStartOffsets[id] ?? 0.0) * (1.0 - currentT);
+      final double delta = oldRect.center.dx - newCenter + residual;
+      if (delta.abs() > 0.01) offsets[id] = delta;
+    }
+    _tabReorderStartOffsets = offsets;
+    _tabReorderController.forward(from: 0);
   }
 
   void _applyTabOrderLocally(List<TabEntity> reordered) {
@@ -1300,6 +1366,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _tabDragOverlayEntry?.remove();
     _tabDragOverlayEntry = null;
     _tabDragPosition.dispose();
+    _tabReorderController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _searchAnimationController.dispose();
@@ -1616,7 +1683,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       ? true
                                       : null;
                           final row = Row(
-                            key: _tabSlotKeys[index],
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_currentMode == AppMode.delete)
@@ -1656,8 +1722,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               Text(t.title),
                             ],
                           );
+                          final animatedRow = AnimatedBuilder(
+                            key: _tabSlotKeys[index],
+                            animation: _tabReorderController,
+                            child: row,
+                            builder: (context, child) {
+                              final startOffset =
+                                  _tabReorderStartOffsets[tabId] ?? 0.0;
+                              final t = _tabReorderCurve
+                                  .transform(_tabReorderController.value);
+                              final dx = startOffset * (1.0 - t);
+                              if (dx.abs() < 0.01) return child!;
+                              return Transform.translate(
+                                offset: Offset(dx, 0),
+                                child: child,
+                              );
+                            },
+                          );
                           if (_currentMode != AppMode.sort) {
-                            return Tab(child: row);
+                            return Tab(child: animatedRow);
                           }
                           return Tab(
                             child: GestureDetector(
@@ -1675,7 +1758,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               onLongPressCancel: _handleTabSortDragCancel,
                               child: Opacity(
                                 opacity: _draggingTabId == tabId ? 0.25 : 1.0,
-                                child: row,
+                                child: animatedRow,
                               ),
                             ),
                           );
