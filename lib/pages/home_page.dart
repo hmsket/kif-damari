@@ -1210,7 +1210,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   menuChildren: [
                     MenuItemButton(
                       style: AppPopupMenuStyle.itemStyle,
-                      leadingIcon: const Icon(Icons.folder_open, size: 20),
+                      leadingIcon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        size: 20,
+                      ),
                       onPressed: () => showAddTabDialog(context, _refresh),
                       child: const Text('タブを追加'),
                     ),
