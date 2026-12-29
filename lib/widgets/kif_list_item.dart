@@ -39,7 +39,7 @@ class KifListItem extends StatelessWidget {
     Widget? trailingWidget;
     if (mode == AppMode.edit) {
       trailingWidget = const CircularIconBackground(
-        child: Icon(Icons.edit, color: Colors.green),
+        child: Icon(Icons.edit_outlined, color: Colors.green),
       );
     } else if (mode == AppMode.normal && kif.isPendingSend) {
       trailingWidget = _buildPendingBadge();
@@ -266,7 +266,7 @@ class KifGridItem extends StatelessWidget {
             top: 6,
             right: 6,
             child: CircularIconBackground(
-              child: Icon(Icons.edit, color: Colors.green),
+              child: Icon(Icons.edit_outlined, color: Colors.green),
             ),
           ),
         if (mode == AppMode.normal && kif.isPendingSend)

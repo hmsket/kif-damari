@@ -58,7 +58,7 @@ Finder _tabPencilBadges() => find.descendant(
 
 Finder _tabPencils() => find.descendant(
       of: find.byType(TabBar),
-      matching: find.byIcon(Icons.edit),
+      matching: find.byIcon(Icons.edit_outlined),
     );
 
 void _expectWhiteCircleWithShadow(WidgetTester tester, Finder badges) {
@@ -107,7 +107,7 @@ void main() {
   testWidgets('編集モードの全タブの鉛筆アイコンに白丸＋薄い影がつく', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
     // 全タブ (選択中・未選択) に鉛筆バッジが表示される。
@@ -127,7 +127,7 @@ void main() {
   testWidgets('鉛筆アイコンをタップするとタブ編集ダイアログが開く', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
     await tester.tap(_tabPencils().first);

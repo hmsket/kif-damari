@@ -28,7 +28,7 @@ void main() {
     expect(twoDigits.width, oneDigit.width);
     expect(maxTwoDigits.width, oneDigit.width);
     expect(find.text('99件を削除する'), findsOneWidget);
-    expect(find.byIcon(Icons.delete), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outlined), findsOneWidget);
   });
 
   testWidgets('タップするとコールバックが呼ばれる', (tester) async {

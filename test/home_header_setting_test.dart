@@ -73,9 +73,9 @@ void main() {
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.add)), findsOneWidget);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.search)), findsOneWidget);
     expect(find.descendant(of: appBar, matching: find.byIcon(Icons.more_vert)), findsOneWidget);
-    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.edit)), findsNothing);
-    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.swap_vert)), findsNothing);
-    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.delete)), findsNothing);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.edit_outlined)), findsNothing);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.swap_vert_outlined)), findsNothing);
+    expect(find.descendant(of: appBar, matching: find.byIcon(Icons.delete_outlined)), findsNothing);
 
     final menuX = tester.getCenter(
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
@@ -150,8 +150,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await _pumpHomePage(tester);
 
-    expect(find.byIcon(Icons.swap_vert), findsOneWidget);
-    expect(find.byIcon(Icons.delete), findsOneWidget);
+    expect(find.byIcon(Icons.swap_vert_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outlined), findsOneWidget);
   });
 
   testWidgets('3つともONのときは⋮自体を表示しない', (tester) async {
@@ -162,14 +162,14 @@ void main() {
     });
     await _pumpHomePage(tester);
 
-    expect(find.byIcon(Icons.edit), findsOneWidget);
-    expect(find.byIcon(Icons.swap_vert), findsOneWidget);
-    expect(find.byIcon(Icons.delete), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.swap_vert_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outlined), findsOneWidget);
     expect(find.byIcon(Icons.more_vert), findsNothing);
 
-    final editX = tester.getCenter(find.byIcon(Icons.edit)).dx;
-    final sortX = tester.getCenter(find.byIcon(Icons.swap_vert)).dx;
-    final deleteX = tester.getCenter(find.byIcon(Icons.delete)).dx;
+    final editX = tester.getCenter(find.byIcon(Icons.edit_outlined)).dx;
+    final sortX = tester.getCenter(find.byIcon(Icons.swap_vert_outlined)).dx;
+    final deleteX = tester.getCenter(find.byIcon(Icons.delete_outlined)).dx;
     expect(editX, lessThan(sortX));
     expect(sortX, lessThan(deleteX));
   });

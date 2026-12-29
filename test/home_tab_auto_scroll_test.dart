@@ -128,7 +128,7 @@ void main() {
     await _pumpHomePage(tester);
     await _selectRightmostTab(tester);
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
     _expectRightmostTabFullyVisible(tester);

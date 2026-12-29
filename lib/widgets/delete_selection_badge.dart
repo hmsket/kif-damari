@@ -42,7 +42,7 @@ class DeleteSelectionBadge extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
           child: Row(
             children: [
-              const Icon(Icons.delete, color: Colors.white, size: 20),
+              const Icon(Icons.delete_outlined, color: Colors.white, size: 20),
               const SizedBox(width: 0),
               Expanded(
                 child: Text(

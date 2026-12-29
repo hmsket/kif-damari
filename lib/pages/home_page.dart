@@ -1236,7 +1236,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ),
                 if (_settings.showHomeHeaderEdit)
                   IconButton(
-                    icon: const Icon(Icons.edit),
+                    icon: const Icon(Icons.edit_outlined),
                     tooltip: '編集',
                     onPressed: tabs.isNotEmpty
                         ? () => _updateMode(AppMode.edit)
@@ -1247,7 +1247,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     style: AppPopupMenuStyle.menuStyle,
                     builder: (BuildContext context, MenuController controller, Widget? child) {
                       return IconButton(
-                        icon: const Icon(Icons.swap_vert),
+                        icon: const Icon(Icons.swap_vert_outlined),
                         tooltip: '並び替え',
                         onPressed: tabs.isNotEmpty
                             ? () {
@@ -1278,7 +1278,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     style: AppPopupMenuStyle.menuStyle,
                     builder: (BuildContext context, MenuController controller, Widget? child) {
                       return IconButton(
-                        icon: const Icon(Icons.delete),
+                        icon: const Icon(Icons.delete_outlined),
                         tooltip: '削除',
                         onPressed: tabs.isNotEmpty
                             ? () {
@@ -1417,7 +1417,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       child: CircularIconBackground(
                                         size: 28,
                                         child: Icon(
-                                          Icons.edit,
+                                          Icons.edit_outlined,
                                           size: 20,
                                           color: Colors.green,
                                         ),

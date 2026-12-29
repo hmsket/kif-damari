@@ -74,7 +74,7 @@ void main() {
   testWidgets('編集モードでは棋譜0件のタブに「棋譜を追加する」を表示しない', (tester) async {
     await _pumpHomePage(tester);
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('編集モード'), findsOneWidget);

@@ -184,7 +184,7 @@ void main() {
     await _pumpHomePage(tester);
 
     // 編集モード
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(

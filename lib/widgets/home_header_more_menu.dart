@@ -83,14 +83,14 @@ class _HomeHeaderMoreMenuState extends State<HomeHeaderMoreMenu> {
         if (showEditItem)
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
-            leadingIcon: const Icon(Icons.edit, size: 20),
+            leadingIcon: const Icon(Icons.edit_outlined, size: 20),
             onPressed: widget.enabled ? widget.onEdit : null,
             child: const Text('編集'),
           ),
         if (showSortItem) ...[
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
-            leadingIcon: const Icon(Icons.swap_vert, size: 20),
+            leadingIcon: const Icon(Icons.swap_vert_outlined, size: 20),
             closeOnActivate: false,
             onPressed: widget.enabled
                 ? () => _toggleSection(_MoreMenuSection.sort)
@@ -105,7 +105,7 @@ class _HomeHeaderMoreMenuState extends State<HomeHeaderMoreMenu> {
         if (showDeleteItem) ...[
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
-            leadingIcon: const Icon(Icons.delete, size: 20),
+            leadingIcon: const Icon(Icons.delete_outlined, size: 20),
             closeOnActivate: false,
             onPressed: widget.enabled
                 ? () => _toggleSection(_MoreMenuSection.delete)

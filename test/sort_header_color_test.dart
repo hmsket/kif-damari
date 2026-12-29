@@ -72,7 +72,7 @@ Future<void> _pumpHomePage(WidgetTester tester) async {
 }
 
 Future<void> _enterEditMode(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.edit));
+  await tester.tap(find.byIcon(Icons.edit_outlined));
   await tester.pumpAndSettle();
   expect(find.text('編集モード'), findsOneWidget);
 }

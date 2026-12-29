@@ -255,7 +255,7 @@ void main() {
 
     final appBar = find.byType(AppBar);
     expect(
-      find.descendant(of: appBar, matching: find.byIcon(Icons.delete)),
+      find.descendant(of: appBar, matching: find.byIcon(Icons.delete_outlined)),
       findsNothing,
     );
     expect(
