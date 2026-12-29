@@ -29,5 +29,10 @@ void main() {
       expect(text.maxLines, 1);
       expect(text.softWrap, isFalse);
     }
+
+    // タブ名入力のヒント表示は出さない。
+    expect(find.text('タブ名を入力'), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration!.hintText, isNull);
   });
 }
