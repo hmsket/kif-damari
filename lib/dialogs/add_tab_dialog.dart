@@ -149,15 +149,20 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
                         ),
                         shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
+                          horizontal: 12,
                           vertical: 12,
                         ),
                       ),
-                      child: const Text(
-                        'キャンセル',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'キャンセル',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -173,15 +178,20 @@ class _AddTabDialogContentState extends State<AddTabDialogContent> {
                         foregroundColor: Colors.white,
                         shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
+                          horizontal: 12,
                           vertical: 12,
                         ),
                       ),
-                      child: const Text(
-                        '追加',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '追加',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),

@@ -23,5 +23,11 @@ void main() {
     expect(cancelRect.width, moreOrLessEquals(addRect.width, epsilon: 0.01));
     expect(cancelRect.center.dx, lessThan(addRect.center.dx));
     expect(cancelRect.left, lessThan(addRect.left));
+
+    for (final label in ['キャンセル', '追加']) {
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.maxLines, 1);
+      expect(text.softWrap, isFalse);
+    }
   });
 }
