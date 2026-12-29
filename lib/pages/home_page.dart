@@ -630,6 +630,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   double _tabDragFixedTop = 0;
   int? _draggingTabId;
 
+  static const double _tabChipHeight = 36.0;
+  static const double _tabChipHorizontalPadding = 12.0;
+  static const double _tabChipRadius = 18.0;
+
   Rect? _tabSlotRectAt(int index) {
     if (index < 0 || index >= _tabSlotKeys.length) return null;
     final renderObject =
@@ -666,13 +670,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           height: 24,
         );
 
-    const double tabChipHeight = 48.0;
-    const double tabChipHorizontalPadding = 16.0;
     final Rect tabChipRect = Rect.fromLTWH(
-      tabContentRect.left - tabChipHorizontalPadding,
-      tabContentRect.center.dy - tabChipHeight / 2,
-      tabContentRect.width + tabChipHorizontalPadding * 2,
-      tabChipHeight,
+      tabContentRect.left - _tabChipHorizontalPadding,
+      tabContentRect.center.dy - _tabChipHeight / 2,
+      tabContentRect.width + _tabChipHorizontalPadding * 2,
+      _tabChipHeight,
     );
     _tabDragGrabOffset = details.globalPosition - tabChipRect.topLeft;
     _tabDragFixedTop = tabChipRect.top;
@@ -876,21 +878,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           left: position.dx,
           top: position.dy,
           width: width,
-          height: 48,
+          height: _tabChipHeight,
           child: IgnorePointer(
             child: Material(
               key: const ValueKey('tab_drag_proxy'),
               elevation: 8,
               shadowColor: Colors.black45,
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(_tabChipRadius),
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isSelected
                       ? KifTileStyle.selectedTabBackground
                       : KifTileStyle.background,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(_tabChipRadius),
                 ),
                 child: Text(
                   tab.title,
