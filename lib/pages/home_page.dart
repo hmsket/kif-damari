@@ -113,7 +113,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   static const Duration _searchAnimationDuration =
       Duration(milliseconds: 220);
   static const Curve _searchRevealCurve = _SearchRevealCurve();
-  static const double _searchPrefixCenterX = 16.0;
+  static const double _searchPrefixCenterX = 20.0;
 
   @override
   void initState() {
