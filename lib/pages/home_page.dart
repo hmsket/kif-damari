@@ -607,9 +607,69 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   /// 並び替えモードでタブを長押しドラッグしたときの開始位置。
   int? _tabDragFromIndex;
 
-  void _handleTabSortDragStart(int index) {
-    if (_currentMode != AppMode.sort) return;
+  /// ドラッグ中タブを追従表示するオーバーレイ。
+  final ValueNotifier<Offset> _tabDragPosition =
+      ValueNotifier<Offset>(Offset.zero);
+  OverlayEntry? _tabDragOverlayEntry;
+  Offset _tabDragGrabOffset = Offset.zero;
+  int? _draggingTabId;
+
+  void _handleTabSortDragStart(
+    BuildContext context,
+    List<TabEntity> tabs,
+    int index,
+    LongPressStartDetails details,
+  ) {
+    if (_currentMode != AppMode.sort || index >= tabs.length) return;
+    final tab = tabs[index];
+    final tabId = tab.id;
+    if (tabId == null) return;
+
     _tabDragFromIndex = index;
+    _draggingTabId = tabId;
+
+    final renderObject = _tabKeys[tabId]?.currentContext?.findRenderObject();
+    Rect tabContentRect;
+    if (renderObject is RenderBox &&
+        renderObject.attached &&
+        renderObject.hasSize) {
+      tabContentRect =
+          renderObject.localToGlobal(Offset.zero) & renderObject.size;
+    } else {
+      tabContentRect = Rect.fromCenter(
+        center: details.globalPosition,
+        width: 80,
+        height: 24,
+      );
+    }
+
+    const double tabChipHeight = 48.0;
+    const double tabChipHorizontalPadding = 16.0;
+    final Rect tabChipRect = Rect.fromLTWH(
+      tabContentRect.left - tabChipHorizontalPadding,
+      tabContentRect.center.dy - tabChipHeight / 2,
+      tabContentRect.width + tabChipHorizontalPadding * 2,
+      tabChipHeight,
+    );
+    _tabDragGrabOffset = details.globalPosition - tabChipRect.topLeft;
+    _tabDragPosition.value = tabChipRect.topLeft;
+
+    final isSelected = tabId == _activeTabId;
+    _tabDragOverlayEntry?.remove();
+    _tabDragOverlayEntry = OverlayEntry(
+      builder: (overlayContext) => _buildTabDragOverlay(
+        tab,
+        tabChipRect.width,
+        isSelected,
+      ),
+    );
+    Overlay.of(context).insert(_tabDragOverlayEntry!);
+    setState(() {});
+  }
+
+  void _handleTabSortDragUpdate(LongPressMoveUpdateDetails details) {
+    if (_tabDragFromIndex == null) return;
+    _tabDragPosition.value = details.globalPosition - _tabDragGrabOffset;
   }
 
   void _handleTabSortDragEnd(
@@ -617,7 +677,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     LongPressEndDetails details,
   ) {
     final fromIndex = _tabDragFromIndex;
-    _tabDragFromIndex = null;
+    _clearTabDragState();
     if (_currentMode != AppMode.sort || fromIndex == null) return;
     final toIndex = _tabIndexAtGlobalPosition(tabs, details.globalPosition);
     if (toIndex != null && toIndex != fromIndex) {
@@ -626,7 +686,69 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _handleTabSortDragCancel() {
+    _clearTabDragState();
+  }
+
+  void _clearTabDragState() {
     _tabDragFromIndex = null;
+    _tabDragOverlayEntry?.remove();
+    _tabDragOverlayEntry = null;
+    if (_draggingTabId != null) {
+      _draggingTabId = null;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _buildTabDragOverlay(
+    TabEntity tab,
+    double width,
+    bool isSelected,
+  ) {
+    final fontFamily =
+        widget.useGoogleFonts ? GoogleFonts.notoSansJp().fontFamily : null;
+    return ValueListenableBuilder<Offset>(
+      valueListenable: _tabDragPosition,
+      builder: (context, position, child) {
+        return Positioned(
+          left: position.dx,
+          top: position.dy,
+          width: width,
+          height: 48,
+          child: IgnorePointer(
+            child: Material(
+              key: const ValueKey('tab_drag_proxy'),
+              elevation: 8,
+              shadowColor: Colors.black45,
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? KifTileStyle.selectedTabBackground
+                      : KifTileStyle.background,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  tab.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: fontFamily,
+                    fontSize: 14,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected
+                        ? Colors.white
+                        : KifTileStyle.secondaryText,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   int? _tabIndexAtGlobalPosition(
@@ -1149,6 +1271,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _settingsListenable.removeListener(_onSettingsChanged);
     BackupService.restoreRevision.removeListener(_onRestoreCompleted);
     _cancelEdgeTimer();
+    _tabDragOverlayEntry?.remove();
+    _tabDragOverlayEntry = null;
+    _tabDragPosition.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _searchAnimationController.dispose();
@@ -1508,11 +1633,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onLongPressStart: (details) =>
-                                  _handleTabSortDragStart(index),
+                                  _handleTabSortDragStart(
+                                    context,
+                                    tabs,
+                                    index,
+                                    details,
+                                  ),
+                              onLongPressMoveUpdate:
+                                  _handleTabSortDragUpdate,
                               onLongPressEnd: (details) =>
                                   _handleTabSortDragEnd(tabs, details),
                               onLongPressCancel: _handleTabSortDragCancel,
-                              child: row,
+                              child: Opacity(
+                                opacity: _draggingTabId == tabId ? 0.25 : 1.0,
+                                child: row,
+                              ),
                             ),
                           );
                         }).toList(),

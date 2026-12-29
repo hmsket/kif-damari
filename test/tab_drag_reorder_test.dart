@@ -94,10 +94,22 @@ void main() {
     );
     await tester.pump();
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
-    await gesture.moveTo(tester.getCenter(find.text('タブC')));
+
+    // 長押し中はつかんだタブがポインタに追随して表示される。
+    final proxyFinder = find.byKey(const ValueKey('tab_drag_proxy'));
+    expect(proxyFinder, findsOneWidget);
+    final proxyBefore = tester.getRect(proxyFinder);
+
+    final target = tester.getCenter(find.text('タブC'));
+    await gesture.moveTo(target);
     await tester.pump();
+    final proxyAfter = tester.getRect(proxyFinder);
+    expect(proxyAfter.left, greaterThan(proxyBefore.left));
+    expect(proxyAfter.center.dx, closeTo(target.dx, 2.0));
+
     await gesture.up();
     await tester.pumpAndSettle();
+    expect(proxyFinder, findsNothing);
 
     expect(
       tabDao.savedOrder?.map((tab) => tab.title).toList(),
