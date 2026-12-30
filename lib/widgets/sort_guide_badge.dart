@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 ///
 /// 形・表示位置は削除モードの件数バッジにそろえている。
 class SortGuideBadge extends StatelessWidget {
-  static const double badgeWidth = 220;
+  static const double badgeWidth = 228;
   static const String message = 'タブ・棋譜を長押しして移動';
   static final Color backgroundColor = Colors.yellow.shade50;
 
@@ -32,7 +32,7 @@ class SortGuideBadge extends StatelessWidget {
 
     return Container(
       width: badgeWidth,
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(24),
@@ -47,14 +47,17 @@ class SortGuideBadge extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.touch_app_outlined, color: Colors.brown.shade700, size: 20),
-          const SizedBox(width: 0),
+          const SizedBox(width: 16),
           Expanded(
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              style: textStyle,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                message,
+                maxLines: 1,
+                softWrap: false,
+                style: textStyle,
+              ),
             ),
           ),
         ],
