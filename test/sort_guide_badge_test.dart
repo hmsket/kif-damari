@@ -129,10 +129,10 @@ void main() {
     expect(rect.center.dx, closeTo(400 / 2, 1));
     expect(rect.bottom, greaterThan(800 - 80));
 
-    // アイコンとテキストの間隔（8px）と、右端の余白が確保されている。
+    // アイコンとテキストの間隔（4px）と、右端の余白が確保されている。
     final iconRect = tester.getRect(find.byIcon(Icons.touch_app_outlined));
     final textRect = tester.getRect(find.text(SortGuideBadge.message));
-    expect(textRect.left - iconRect.right, closeTo(8, 0.5));
+    expect(textRect.left - iconRect.right, closeTo(4, 0.5));
     expect(rect.right - textRect.right, greaterThanOrEqualTo(15.0));
 
     // バッジを包む領域もバッジ本体と同じ横幅で、左右に余分な領域がない。
