@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kifdamari/snackbars/app_snackbar_card.dart';
 
 class ShowErrorSnackbar {
   static void show(BuildContext context, String message) {
@@ -85,55 +86,24 @@ class _ErrorSnackBarWidgetState extends State<ErrorSnackBarWidget>
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Positioned(
-      bottom: bottomPadding + 16,
-      left: 16,
-      right: 16,
-      child: Dismissible(
-        key: UniqueKey(),
-        direction: DismissDirection.down,
-        onDismissed: (direction) {
-          _dismiss();
-        },
-        child: FadeTransition(
-          opacity: _opacityAnimation,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              height: 70,
-              decoration: BoxDecoration(
-                color: Colors.red[50],
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: Colors.red[700]!,
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.close,
-                    color: Colors.red[700],
-                    size: 30,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      widget.message,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
+      bottom: bottomPadding + 24,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Dismissible(
+          key: UniqueKey(),
+          direction: DismissDirection.down,
+          onDismissed: (direction) {
+            _dismiss();
+          },
+          child: FadeTransition(
+            opacity: _opacityAnimation,
+            child: Material(
+              color: Colors.transparent,
+              child: AppSnackBarCard(
+                icon: Icons.close,
+                iconColor: AppSnackBarCard.errorIconColor,
+                message: widget.message,
               ),
             ),
           ),
