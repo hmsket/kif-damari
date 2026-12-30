@@ -1460,7 +1460,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             // スクロール時の tint で背景色が変わらないようにする。
             surfaceTintColor: Colors.transparent,
             titleSpacing: _isSearching ? 0 : NavigationToolbar.kMiddleSpacing,
-            automaticallyImplyLeading: !_isSearching,
+            automaticallyImplyLeading:
+                !_isSearching && _currentMode == AppMode.normal,
             leading: _isSearching
                 ? IconButton(
                     icon: const Icon(Icons.arrow_back),

@@ -141,6 +141,57 @@ void main() {
     expect(find.text('削除モード'), findsOneWidget);
   });
 
+  testWidgets('編集・並び替え・削除モードではハンバーガーメニューを表示しない', (tester) async {
+    await _pumpHomePage(tester);
+    final appBar = find.byType(AppBar);
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+      findsOneWidget,
+    );
+
+    // 編集モード
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('編集'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.check));
+    await tester.pumpAndSettle();
+
+    // 並び替えモード
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('並び替え'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.check));
+    await tester.pumpAndSettle();
+
+    // 削除モード
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('棋譜を削除する'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('設定画面のスイッチが即時反映され、再起動後も保持される', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
