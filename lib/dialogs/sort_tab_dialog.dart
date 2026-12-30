@@ -239,7 +239,7 @@ class _SortTabsDialogContentState extends State<SortTabsDialogContent> {
   Future<void> _updateTabOrders(BuildContext context) async {
     await TabDao().updateAllTabOrders(tempTabs);
     if (!context.mounted) return;
-    ShowSuccessSnackbar.show(context, "タブの並び順を更新しました");
+    ShowSuccessSnackbar.show(context, "並び順を更新しました");
     Navigator.pop(context);
 
     widget.onRefresh();
