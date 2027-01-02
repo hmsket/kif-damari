@@ -1663,7 +1663,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
                         indicator: BoxDecoration(
-                          color: useInlineSelectedBadge
+                          color: useInlineSelectedBadge ||
+                                  _currentMode == AppMode.edit
                               ? Colors.transparent
                               : KifTileStyle.selectedTabBackground,
                           borderRadius: BorderRadius.circular(18),
@@ -1723,7 +1724,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
-                              Text(t.title),
+                              Text(
+                                t.title,
+                                style: _currentMode == AppMode.edit
+                                    ? TextStyle(
+                                        color: isEditTabSelected
+                                            ? Colors.white
+                                            : KifTileStyle.secondaryText,
+                                        fontWeight: isEditTabSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      )
+                                    : null,
+                              ),
                               if (_currentMode == AppMode.edit) ...[
                                 const SizedBox(width: 12),
                                 Container(

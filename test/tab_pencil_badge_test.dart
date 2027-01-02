@@ -140,6 +140,38 @@ void main() {
     expect(unselectedPill.color, Colors.green.shade50);
   });
 
+  testWidgets('タブ切り替え途中でもピルの背景色と文字色が一致する', (tester) async {
+    await _pumpHomePage(tester);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('タブB'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      _tabPillDecoration(tester, 2).color,
+      KifTileStyle.selectedTabBackground,
+    );
+    expect(
+      tester.widget<Text>(find.text('タブB')).style?.color,
+      Colors.white,
+    );
+    expect(_tabPillDecoration(tester, 1).color, Colors.green.shade50);
+    expect(
+      tester.widget<Text>(find.text('タブA')).style?.color,
+      KifTileStyle.secondaryText,
+    );
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(
+      (tabBar.indicator! as BoxDecoration).color,
+      Colors.transparent,
+    );
+
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('鉛筆アイコンをタップするとタブ編集ダイアログが開く', (tester) async {
     await _pumpHomePage(tester);
 
