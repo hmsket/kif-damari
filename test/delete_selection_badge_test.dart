@@ -79,6 +79,36 @@ void main() {
     expect(padding.right, 8);
   });
 
+  testWidgets('件数バッジは表示時にポンと弾むアニメーションで現れる', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: DeleteSelectionBadge(
+              selectedCount: 1,
+              useGoogleFonts: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final scale = tester.widget<ScaleTransition>(
+      find.descendant(
+        of: find.byType(DeleteSelectionBadge),
+        matching: find.byType(ScaleTransition),
+      ),
+    );
+    expect(scale.scale.value, lessThan(1.0));
+
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(scale.scale.value, greaterThan(1.0));
+
+    await tester.pumpAndSettle();
+    expect(scale.scale.value, closeTo(1.0, 0.001));
+  });
+
   testWidgets('アイコンとテキストの間の余白は現行の8から最小値の0まで小さくなる', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

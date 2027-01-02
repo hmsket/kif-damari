@@ -39,31 +39,4 @@ void main() {
     expect(badgeRect.width, DeleteGuideBadge.badgeWidth);
     expect(badgeRect.right - textRect.right, closeTo(2, 1.5));
   });
-
-  testWidgets('削除ガイドバッジは表示時にポンと弾むアニメーションで現れる', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: DeleteGuideBadge(useGoogleFonts: false),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    final scale = tester.widget<ScaleTransition>(
-      find.descendant(
-        of: find.byType(DeleteGuideBadge),
-        matching: find.byType(ScaleTransition),
-      ),
-    );
-    expect(scale.scale.value, lessThan(1.0));
-
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(scale.scale.value, greaterThan(1.0));
-
-    await tester.pumpAndSettle();
-    expect(scale.scale.value, closeTo(1.0, 0.001));
-  });
 }
