@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:kifdamari/widgets/guide_badge.dart';
 
 /// 並び替えモード中に表示する操作案内バッジ。
 ///
@@ -18,50 +18,13 @@ class SortGuideBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = useGoogleFonts
-        ? GoogleFonts.notoSansJp(
-            color: Colors.brown.shade700,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          )
-        : TextStyle(
-            color: Colors.brown.shade700,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          );
-
-    return Container(
+    return GuideBadge(
+      message: message,
       width: badgeWidth,
-      padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.touch_app_outlined, color: Colors.brown.shade700, size: 20),
-          const SizedBox(width: 4),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                message,
-                maxLines: 1,
-                softWrap: false,
-                style: textStyle,
-              ),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: backgroundColor,
+      foregroundColor: Colors.brown.shade700,
+      icon: Icons.touch_app_outlined,
+      useGoogleFonts: useGoogleFonts,
     );
   }
 }

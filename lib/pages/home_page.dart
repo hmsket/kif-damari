@@ -19,6 +19,7 @@ import 'package:kifdamari/snackbars/show_error_snackbar.dart';
 import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
 import 'package:kifdamari/widgets/constants.dart';
+import 'package:kifdamari/widgets/delete_guide_badge.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
 import 'package:kifdamari/widgets/home_header_more_menu.dart';
@@ -1885,6 +1886,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       key: const ValueKey('sort_guide_badge_overlay'),
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SortGuideBadge(
+                        useGoogleFonts: widget.useGoogleFonts,
+                      ),
+                    ),
+                  ),
+                if (_currentMode == AppMode.delete && !hasSelection)
+                  IgnorePointer(
+                    child: Padding(
+                      key: const ValueKey('delete_guide_badge_overlay'),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DeleteGuideBadge(
                         useGoogleFonts: widget.useGoogleFonts,
                       ),
                     ),

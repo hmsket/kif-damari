@@ -9,6 +9,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
+import 'package:kifdamari/widgets/delete_guide_badge.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
 import 'package:kifdamari/widgets/kif_tile_style.dart';
@@ -218,6 +219,34 @@ void main() {
 
     await tester.tap(find.text('キャンセル'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('選択が0件のときは削除ガイドバッジが表示され、選択すると件数バッジに切り替わる',
+      (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    expect(find.byType(DeleteGuideBadge), findsOneWidget);
+    expect(find.text(DeleteGuideBadge.message), findsOneWidget);
+    expect(find.byType(DeleteSelectionBadge), findsNothing);
+
+    await tester.tap(find.text('棋譜A'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeleteGuideBadge), findsNothing);
+    expect(find.byType(DeleteSelectionBadge), findsOneWidget);
+    expect(find.text('1件を削除する'), findsOneWidget);
+
+    await tester.tap(find.text('棋譜A'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeleteGuideBadge), findsOneWidget);
+    expect(find.byType(DeleteSelectionBadge), findsNothing);
   });
 
   testWidgets('棋譜削除モードで「すべて選択」チェックボックスが全選択・全解除・中間状態になる', (tester) async {
