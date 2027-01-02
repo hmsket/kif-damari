@@ -73,6 +73,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   final Map<int, GlobalKey<KifListWidgetState>> _listKeys = {};
   final List<GlobalKey> _tabSlotKeys = [];
+  final GlobalKey _editTabBarLayerKey = GlobalKey();
+  final ValueNotifier<int> _editTabPillRepaint = ValueNotifier<int>(0);
   final Map<int, Set<int>> _selectedKifIdsByTab = {};
   final Map<int, int> _tabKifCounts = {};
   final GlobalKey _listAreaKey = GlobalKey();
@@ -1369,6 +1371,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _tabDragOverlayEntry?.remove();
     _tabDragOverlayEntry = null;
     _tabDragPosition.dispose();
+    _editTabPillRepaint.dispose();
     _tabReorderController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -1642,7 +1645,35 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     preferredSize: const Size.fromHeight(48.0),
                     child: ColoredBox(
                       color: KifTileStyle.background,
-                      child: TabBar(
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if (_currentMode == AppMode.edit) {
+                            _editTabPillRepaint.value++;
+                          }
+                          return false;
+                        },
+                        child: Stack(
+                          key: _editTabBarLayerKey,
+                          fit: StackFit.passthrough,
+                          children: [
+                            if (_currentMode == AppMode.edit)
+                              Positioned.fill(
+                                child: ClipRect(
+                                  child: CustomPaint(
+                                    key: const ValueKey(
+                                      'edit_tab_pill_background',
+                                    ),
+                                    painter: EditTabPillPainter(
+                                      slotKeys: _tabSlotKeys,
+                                      layerKey: _editTabBarLayerKey,
+                                      color: Colors.green.shade50,
+                                      borderRadius: _tabChipRadius,
+                                      repaint: _editTabPillRepaint,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            TabBar(
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
@@ -1663,8 +1694,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ? GoogleFonts.notoSansJp(fontWeight: FontWeight.normal)
                             : const TextStyle(fontWeight: FontWeight.normal),
                         indicator: BoxDecoration(
-                          color: useInlineSelectedBadge ||
-                                  _currentMode == AppMode.edit
+                          color: useInlineSelectedBadge
                               ? Colors.transparent
                               : KifTileStyle.selectedTabBackground,
                           borderRadius: BorderRadius.circular(18),
@@ -1699,9 +1729,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           selectedIds.length >= tabKifCount
                                       ? true
                                       : null;
-                          final bool isEditTabSelected =
-                              _currentMode == AppMode.edit &&
-                                  _tabController!.index == index;
                           final row = Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1724,42 +1751,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
-                              Text(
-                                t.title,
-                                style: _currentMode == AppMode.edit
-                                    ? TextStyle(
-                                        color: isEditTabSelected
-                                            ? Colors.white
-                                            : KifTileStyle.secondaryText,
-                                        fontWeight: isEditTabSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      )
-                                    : null,
-                              ),
+                              Text(t.title),
                               if (_currentMode == AppMode.edit) ...[
                                 const SizedBox(width: 12),
-                                Container(
-                                  key: ValueKey('tab_edit_divider_$tabId'),
-                                  width: 1,
-                                  height: 20,
-                                  color: isEditTabSelected
-                                      ? Colors.white24
-                                      : Colors.green.shade200,
-                                ),
-                                const SizedBox(width: 6),
-                                GestureDetector(
-                                  onTap: () => showEditTabDialog(context, t, _refresh),
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
-                                    child: Icon(
-                                      Icons.edit_outlined,
-                                      size: 20,
-                                      color: isEditTabSelected
-                                          ? Colors.white
-                                          : Colors.green,
-                                    ),
-                                  ),
+                                AnimatedBuilder(
+                                  animation: _tabController!.animation!,
+                                  builder: (context, _) {
+                                    final double progress = (1.0 -
+                                            (_tabController!.animation!.value -
+                                                    index)
+                                                .abs())
+                                        .clamp(0.0, 1.0)
+                                        .toDouble();
+                                    final Color dividerColor = Color.lerp(
+                                      Colors.green.shade200,
+                                      Colors.white24,
+                                      progress,
+                                    )!;
+                                    final Color iconColor = Color.lerp(
+                                      Colors.green,
+                                      Colors.white,
+                                      progress,
+                                    )!;
+                                    return Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          key: ValueKey(
+                                            'tab_edit_divider_$tabId',
+                                          ),
+                                          width: 1,
+                                          height: 20,
+                                          color: dividerColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        GestureDetector(
+                                          onTap: () => showEditTabDialog(
+                                            context,
+                                            t,
+                                            _refresh,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              2,
+                                              4,
+                                              2,
+                                              4,
+                                            ),
+                                            child: Icon(
+                                              Icons.edit_outlined,
+                                              size: 20,
+                                              color: iconColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ],
@@ -1771,14 +1819,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               height: 36,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isEditTabSelected
-                                    ? KifTileStyle.selectedTabBackground
-                                    : Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(
-                                  _tabChipRadius,
-                                ),
                               ),
                               child: row,
                             );
@@ -1854,6 +1894,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ),
                           );
                         }).toList(),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -2003,4 +2046,53 @@ class _RenderSearchRevealClip extends RenderProxyBox {
     if (child == null) return;
     context.pushClipRect(needsCompositing, offset, _rect, super.paint);
   }
+}
+
+/// 編集モードの全タブに淡い緑の角丸ピル背景を描く。
+///
+/// TabBar 本体より背面に置くことで、選択中タブの黒いインジケーターが
+/// 通常モードと同じようにタブ間をスライドする様子を隠さずに表示する。
+class EditTabPillPainter extends CustomPainter {
+  EditTabPillPainter({
+    required this.slotKeys,
+    required this.layerKey,
+    required this.color,
+    required this.borderRadius,
+    Listenable? repaint,
+  }) : super(repaint: repaint);
+
+  final List<GlobalKey> slotKeys;
+  final GlobalKey layerKey;
+  final Color color;
+  final double borderRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final layerBox = layerKey.currentContext?.findRenderObject();
+    if (layerBox is! RenderBox || !layerBox.attached || !layerBox.hasSize) {
+      return;
+    }
+    final layerOrigin = layerBox.localToGlobal(Offset.zero);
+    final paint = Paint()
+      ..color = color
+      ..isAntiAlias = true;
+    for (final key in slotKeys) {
+      final tabBox = key.currentContext?.findRenderObject();
+      if (tabBox is! RenderBox || !tabBox.attached || !tabBox.hasSize) {
+        continue;
+      }
+      final globalRect = tabBox.localToGlobal(Offset.zero) & tabBox.size;
+      final localRect = globalRect.shift(
+        Offset(-layerOrigin.dx, -layerOrigin.dy),
+      );
+      if (!localRect.overlaps(Offset.zero & size)) continue;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(localRect, Radius.circular(borderRadius)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant EditTabPillPainter oldDelegate) => true;
 }

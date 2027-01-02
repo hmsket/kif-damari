@@ -186,16 +186,7 @@ void main() {
     // 編集モード
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
-    // 編集モードの選択ピルはタブ内で描くため、TabBar のインジケーターは使わない。
-    final editIndicator = _tabBar(tester).indicator! as BoxDecoration;
-    expect(editIndicator.color, Colors.transparent);
-    final selectedEditPill = tester.widget<Container>(
-      find.byKey(const ValueKey('tab_edit_pill_1')),
-    );
-    expect(
-      (selectedEditPill.decoration! as BoxDecoration).color,
-      const Color(0xFF333333),
-    );
+    _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,
       selected: 'タブA',

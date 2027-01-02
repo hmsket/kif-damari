@@ -56,11 +56,11 @@ Finder _tabPencils() => find.descendant(
       matching: find.byIcon(Icons.edit_outlined),
     );
 
-BoxDecoration _tabPillDecoration(WidgetTester tester, int tabId) {
-  final pill = tester.widget<Container>(
-    find.byKey(ValueKey('tab_edit_pill_$tabId')),
+EditTabPillPainter _pillPainter(WidgetTester tester) {
+  final customPaint = tester.widget<CustomPaint>(
+    find.byKey(const ValueKey('edit_tab_pill_background')),
   );
-  return pill.decoration! as BoxDecoration;
+  return customPaint.painter! as EditTabPillPainter;
 }
 
 List<Icon> _tabPencilIcons(WidgetTester tester) => tester
@@ -114,17 +114,18 @@ void main() {
       expect(iconRect.left, greaterThan(dividerRect.right));
     }
 
-    // 選択中タブは黒ピルに白い鉛筆、未選択タブは淡い緑ピルに緑の鉛筆。
+    // 未選択タブは淡い緑ピル、選択中タブは黒いインジケーターで表示する。
     var icons = _tabPencilIcons(tester);
     expect(icons[0].color, Colors.white);
     expect(icons[1].color, Colors.green);
 
-    var selectedPill = _tabPillDecoration(tester, 1);
-    expect(selectedPill.color, KifTileStyle.selectedTabBackground);
-    expect(selectedPill.borderRadius, BorderRadius.circular(18));
-    var unselectedPill = _tabPillDecoration(tester, 2);
-    expect(unselectedPill.color, Colors.green.shade50);
-    expect(unselectedPill.borderRadius, BorderRadius.circular(18));
+    var pillPainter = _pillPainter(tester);
+    expect(pillPainter.color, Colors.green.shade50);
+    expect(pillPainter.borderRadius, 18);
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    final indicator = tabBar.indicator! as BoxDecoration;
+    expect(indicator.color, KifTileStyle.selectedTabBackground);
+    expect(indicator.borderRadius, BorderRadius.circular(18));
 
     // タブを切り替えると選択状態に合わせて色が入れ替わる。
     await tester.tap(find.text('タブB'));
@@ -134,13 +135,11 @@ void main() {
     icons = _tabPencilIcons(tester);
     expect(icons[0].color, Colors.green);
     expect(icons[1].color, Colors.white);
-    selectedPill = _tabPillDecoration(tester, 2);
-    expect(selectedPill.color, KifTileStyle.selectedTabBackground);
-    unselectedPill = _tabPillDecoration(tester, 1);
-    expect(unselectedPill.color, Colors.green.shade50);
+    pillPainter = _pillPainter(tester);
+    expect(pillPainter.color, Colors.green.shade50);
   });
 
-  testWidgets('タブ切り替え途中でもピルの背景色と文字色が一致する', (tester) async {
+  testWidgets('タブ切り替えは通常モードと同じようにアニメーションする', (tester) async {
     await _pumpHomePage(tester);
 
     await tester.tap(find.byIcon(Icons.edit_outlined));
@@ -150,26 +149,24 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(
-      _tabPillDecoration(tester, 2).color,
-      KifTileStyle.selectedTabBackground,
-    );
-    expect(
-      tester.widget<Text>(find.text('タブB')).style?.color,
-      Colors.white,
-    );
-    expect(_tabPillDecoration(tester, 1).color, Colors.green.shade50);
-    expect(
-      tester.widget<Text>(find.text('タブA')).style?.color,
-      KifTileStyle.secondaryText,
-    );
+    // 切り替え途中は鉛筆アイコンが選択色へ補間され、黒いインジケーターは
+    // 通常モードと同じくタブ間を移動する。
+    final midIcons = _tabPencilIcons(tester);
+    expect(midIcons[0].color, isNot(Colors.white));
+    expect(midIcons[0].color, isNot(Colors.green));
+    expect(midIcons[1].color, isNot(Colors.green));
+    expect(midIcons[1].color, isNot(Colors.white));
     final tabBar = tester.widget<TabBar>(find.byType(TabBar));
     expect(
       (tabBar.indicator! as BoxDecoration).color,
-      Colors.transparent,
+      KifTileStyle.selectedTabBackground,
     );
 
     await tester.pumpAndSettle();
+
+    final settledIcons = _tabPencilIcons(tester);
+    expect(settledIcons[0].color, Colors.green);
+    expect(settledIcons[1].color, Colors.white);
   });
 
   testWidgets('鉛筆アイコンをタップするとタブ編集ダイアログが開く', (tester) async {
