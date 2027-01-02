@@ -18,7 +18,6 @@ import 'package:kifdamari/settings/kif_reward_setting.dart';
 import 'package:kifdamari/snackbars/show_error_snackbar.dart';
 import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
-import 'package:kifdamari/widgets/circular_icon_background.dart';
 import 'package:kifdamari/widgets/constants.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/home_drawer.dart';
@@ -1647,9 +1646,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
-                        // 並び替えモードではタブ内に選択バッジを描くため、
+                        // 編集・並び替えモードではタブ内にピルを描くため、
                         // 左右パディングを調整してタブ幅を維持する。
-                        labelPadding: _currentMode == AppMode.sort
+                        labelPadding: _currentMode == AppMode.sort ||
+                                _currentMode == AppMode.edit
                             ? const EdgeInsets.symmetric(horizontal: 4)
                             : null,
                         // 選択中タブは #333333 背景の角丸バッジ＋白文字で表示し、
@@ -1698,6 +1698,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           selectedIds.length >= tabKifCount
                                       ? true
                                       : null;
+                          final bool isEditTabSelected =
+                              _currentMode == AppMode.edit &&
+                                  _tabController!.index == index;
                           final row = Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1723,15 +1726,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               if (_currentMode == AppMode.edit)
                                 GestureDetector(
                                   onTap: () => showEditTabDialog(context, t, _refresh),
-                                  child: const Padding(
-                                    padding: EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                    child: CircularIconBackground(
-                                      size: 28,
-                                      child: Icon(
-                                        Icons.edit_outlined,
-                                        size: 20,
-                                        color: Colors.green,
-                                      ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(0, 4, 6, 4),
+                                    child: Icon(
+                                      Icons.edit_outlined,
+                                      size: 20,
+                                      color: isEditTabSelected
+                                          ? Colors.white
+                                          : Colors.green,
                                     ),
                                   ),
                                 ),
@@ -1739,7 +1741,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ],
                           );
                           Widget tabRowVisual = row;
-                          if (_currentMode == AppMode.sort) {
+                          if (_currentMode == AppMode.edit) {
+                            tabRowVisual = Container(
+                              key: ValueKey('tab_edit_pill_$tabId'),
+                              height: 36,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isEditTabSelected
+                                    ? KifTileStyle.selectedTabBackground
+                                    : Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(
+                                  _tabChipRadius,
+                                ),
+                              ),
+                              child: row,
+                            );
+                          } else if (_currentMode == AppMode.sort) {
                             tabRowVisual = Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,

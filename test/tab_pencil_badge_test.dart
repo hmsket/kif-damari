@@ -9,7 +9,7 @@ import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
-import 'package:kifdamari/widgets/circular_icon_background.dart';
+import 'package:kifdamari/widgets/kif_tile_style.dart';
 
 class _FakeTabDao extends TabDao {
   @override
@@ -51,37 +51,21 @@ Future<void> _pumpHomePage(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder _tabPencilBadges() => find.descendant(
-      of: find.byType(TabBar),
-      matching: find.byType(CircularIconBackground),
-    );
-
 Finder _tabPencils() => find.descendant(
       of: find.byType(TabBar),
       matching: find.byIcon(Icons.edit_outlined),
     );
 
-void _expectWhiteCircleWithShadow(WidgetTester tester, Finder badges) {
-  final containers = tester
-      .widgetList<Container>(
-        find.descendant(of: badges, matching: find.byType(Container)),
-      )
-      .toList();
-  expect(containers, isNotEmpty);
-
-  for (final container in containers) {
-    final decoration = container.decoration! as BoxDecoration;
-    expect(decoration.color, Colors.white);
-    expect(decoration.shape, BoxShape.circle);
-
-    final shadows = decoration.boxShadow;
-    expect(shadows, isNotNull);
-    expect(shadows, isNotEmpty);
-    expect(shadows!.first.color, const Color(0x26000000));
-    expect(shadows.first.blurRadius, 4);
-    expect(shadows.first.offset, const Offset(0, 1));
-  }
+BoxDecoration _tabPillDecoration(WidgetTester tester, int tabId) {
+  final pill = tester.widget<Container>(
+    find.byKey(ValueKey('tab_edit_pill_$tabId')),
+  );
+  return pill.decoration! as BoxDecoration;
 }
+
+List<Icon> _tabPencilIcons(WidgetTester tester) => tester
+    .widgetList<Icon>(_tabPencils())
+    .toList();
 
 void main() {
   late Directory hiveDir;
@@ -104,24 +88,39 @@ void main() {
     await AppSettings().set('homeHeaderShowEdit', true);
   });
 
-  testWidgets('編集モードの全タブの鉛筆アイコンに白丸＋薄い影がつく', (tester) async {
+  testWidgets('編集モードのタブは鉛筆アイコン付きの角丸ピルになる', (tester) async {
     await _pumpHomePage(tester);
 
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
-    // 全タブ (選択中・未選択) に鉛筆バッジが表示される。
+    // 全タブ (選択中・未選択) に鉛筆アイコンが表示される。
     expect(_tabPencils(), findsNWidgets(2));
-    expect(_tabPencilBadges(), findsNWidgets(2));
-    _expectWhiteCircleWithShadow(tester, _tabPencilBadges());
 
-    // タブを切り替えても両方のタブにバッジが残る。
+    // 選択中タブは黒ピルに白い鉛筆、未選択タブは淡い緑ピルに緑の鉛筆。
+    var icons = _tabPencilIcons(tester);
+    expect(icons[0].color, Colors.white);
+    expect(icons[1].color, Colors.green);
+
+    var selectedPill = _tabPillDecoration(tester, 1);
+    expect(selectedPill.color, KifTileStyle.selectedTabBackground);
+    expect(selectedPill.borderRadius, BorderRadius.circular(18));
+    var unselectedPill = _tabPillDecoration(tester, 2);
+    expect(unselectedPill.color, Colors.green.shade50);
+    expect(unselectedPill.borderRadius, BorderRadius.circular(18));
+
+    // タブを切り替えると選択状態に合わせて色が入れ替わる。
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
 
     expect(_tabPencils(), findsNWidgets(2));
-    expect(_tabPencilBadges(), findsNWidgets(2));
-    _expectWhiteCircleWithShadow(tester, _tabPencilBadges());
+    icons = _tabPencilIcons(tester);
+    expect(icons[0].color, Colors.green);
+    expect(icons[1].color, Colors.white);
+    selectedPill = _tabPillDecoration(tester, 2);
+    expect(selectedPill.color, KifTileStyle.selectedTabBackground);
+    unselectedPill = _tabPillDecoration(tester, 1);
+    expect(unselectedPill.color, Colors.green.shade50);
   });
 
   testWidgets('鉛筆アイコンをタップするとタブ編集ダイアログが開く', (tester) async {
