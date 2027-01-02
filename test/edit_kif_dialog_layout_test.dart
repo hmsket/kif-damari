@@ -101,6 +101,20 @@ void main() {
     expect(checkIn('orange'), findsOneWidget);
     expect(checkIn('red'), findsNothing);
 
+    // ダイアログ上の色は少し濃く表示し、保存色は元の淡い色のままにする。
+    final orangeFill = tester
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const ValueKey('kif_color_orange')),
+            matching: find.byType(Container),
+          ),
+        )
+        .last;
+    expect(
+      (orangeFill.decoration! as BoxDecoration).color,
+      const Color(0xFFFFCC80),
+    );
+
     final cancelButton = find.widgetWithText(TextButton, 'キャンセル');
     final updateButton = find.widgetWithText(ElevatedButton, '更新');
     expect(cancelButton, findsOneWidget);

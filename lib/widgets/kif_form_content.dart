@@ -37,6 +37,21 @@ class _KifFormContentState extends State<KifFormContent> {
   String? _kfilePath;
 
   static const List<Map<String, dynamic>> _colorData = KifColors.palette;
+
+  /// ダイアログ内のスウォッチ表示だけ少し濃く見せる色。
+  ///
+  /// 保存する色（カードに反映される色）は KifColors.palette の値のまま使う。
+  static const Map<int, Color> _swatchColors = {
+    0xFFFFFFFF: Color(0xFFFFFFFF),
+    0xFFF7D6D3: Color(0xFFEF9A9A),
+    0xFFFFE6C7: Color(0xFFFFCC80),
+    0xFFFFF6CC: Color(0xFFFFE082),
+    0xFFE6F5D6: Color(0xFFA5D6A7),
+    0xFFDFF5EE: Color(0xFF80DEEA),
+    0xFFE3F1F8: Color(0xFF90CAF9),
+    0xFFE9DDF8: Color(0xFFCE93D8),
+  };
+
   static const BorderRadius _fieldBorderRadius = BorderRadius.all(
     Radius.circular(10),
   );
@@ -93,7 +108,7 @@ class _KifFormContentState extends State<KifFormContent> {
   Widget _buildColorSwatch(Map<String, dynamic> data) {
     final int colorVal = data['value'] as int;
     final String label = data['label'] as String;
-    final Color color = Color(colorVal);
+    final Color color = _swatchColors[colorVal] ?? Color(colorVal);
     final bool selected = colorVal == _selectedColor;
     final Color accent = Color.lerp(color, Colors.black, 0.35)!;
 
