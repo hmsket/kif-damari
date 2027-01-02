@@ -3,7 +3,7 @@ import 'package:kifdamari/widgets/guide_badge.dart';
 
 /// 削除モードで選択中の棋譜が0件のときに表示する操作案内バッジ。
 class DeleteGuideBadge extends StatelessWidget {
-  static const double badgeWidth = 198;
+  static const double badgeWidth = 190;
   static const String message = '削除したい棋譜を選択';
   static final Color backgroundColor = Colors.yellow.shade50;
 
@@ -22,6 +22,7 @@ class DeleteGuideBadge extends StatelessWidget {
       backgroundColor: backgroundColor,
       foregroundColor: Colors.brown.shade700,
       icon: Icons.touch_app_outlined,
+      padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
       useGoogleFonts: useGoogleFonts,
     );
   }

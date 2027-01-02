@@ -8,6 +8,7 @@ class GuideBadge extends StatelessWidget {
   final Color backgroundColor;
   final Color foregroundColor;
   final IconData icon;
+  final EdgeInsets padding;
   final bool useGoogleFonts;
 
   const GuideBadge({
@@ -17,6 +18,7 @@ class GuideBadge extends StatelessWidget {
     required this.backgroundColor,
     required this.foregroundColor,
     required this.icon,
+    this.padding = const EdgeInsets.fromLTRB(8, 10, 12, 10),
     this.useGoogleFonts = true,
   });
 
@@ -36,7 +38,7 @@ class GuideBadge extends StatelessWidget {
 
     return Container(
       width: width,
-      padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+      padding: padding,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(24),
