@@ -608,12 +608,21 @@ class KifListWidgetState extends State<KifListWidget>
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'すべて選択 (${kifs.length}件)',
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: KifTileStyle.primaryText,
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: kifs.isEmpty ? null : toggleSelectAll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'すべて選択 (${kifs.length}件)',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: KifTileStyle.primaryText,
+                  ),
+                ),
+              ),
             ),
           ),
         ],

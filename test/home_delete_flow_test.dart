@@ -196,6 +196,25 @@ void main() {
     expect(find.byKey(const ValueKey('tab_delete_pill_2')), findsOneWidget);
   });
 
+  testWidgets('削除モードのタブのゴミ箱アイコンをタップするとタブ削除ダイアログが開く', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    final tabTrash = find.descendant(
+      of: find.byKey(const ValueKey('tab_delete_pill_1')),
+      matching: find.byIcon(Icons.delete_outline),
+    );
+    await tester.tap(tabTrash);
+    await tester.pumpAndSettle();
+
+    expect(find.text('タブを削除'), findsOneWidget);
+  });
+
   testWidgets('棋譜削除モードで「すべて選択」チェックボックスが全選択・全解除・中間状態になる', (tester) async {
     await _pumpHomePage(
       tester,
@@ -210,6 +229,16 @@ void main() {
         find.byKey(const ValueKey('delete_select_all_checkbox_1'));
     expect(selectAll, findsOneWidget);
     expect(tester.widget<Checkbox>(selectAll).value, isFalse);
+
+    // 文言をタップしても全選択・全解除できる。
+    await tester.tap(find.text('すべて選択 (2件)'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(selectAll).value, isTrue);
+    expect(find.text('2件を削除する'), findsOneWidget);
+    await tester.tap(find.text('すべて選択 (2件)'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(selectAll).value, isFalse);
+    expect(find.textContaining('件を削除'), findsNothing);
 
     await tester.tap(selectAll);
     await tester.pumpAndSettle();

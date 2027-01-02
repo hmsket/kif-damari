@@ -29,6 +29,7 @@ import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
 import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
+import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
@@ -1677,33 +1678,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       size: 20,
                                       color: iconColor,
                                     );
-                                    final Widget control = isEditTab
-                                        ? GestureDetector(
-                                            onTap: () => showEditTabDialog(
-                                              context,
-                                              t,
-                                              _refresh,
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                2,
-                                                4,
-                                                2,
-                                                4,
+                                    final Widget control = GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: isDeleteTab
+                                          ? () => showDeleteTabsDialog(
+                                                context,
+                                                tabs,
+                                                _refresh,
+                                                tabDao: widget.tabDao,
+                                              )
+                                          : () => showEditTabDialog(
+                                                context,
+                                                t,
+                                                _refresh,
                                               ),
-                                              child: icon,
-                                            ),
-                                          )
-                                        : Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              2,
-                                              4,
-                                              2,
-                                              4,
-                                            ),
-                                            child: icon,
-                                          );
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          2,
+                                          4,
+                                          2,
+                                          4,
+                                        ),
+                                        child: icon,
+                                      ),
+                                    );
                                     return Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
