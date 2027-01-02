@@ -16,11 +16,7 @@ class KifColors {
     {'value': 0xFFE6F5D6, 'label': 'green', 'textColor': Colors.black87},
     {'value': 0xFFDFF5EE, 'label': 'teal', 'textColor': Colors.black87},
     {'value': 0xFFE3F1F8, 'label': 'blue', 'textColor': Colors.black87},
-    {'value': 0xFFE0E9FB, 'label': 'dark_blue', 'textColor': Colors.black87},
     {'value': 0xFFE9DDF8, 'label': 'violet', 'textColor': Colors.black87},
-    {'value': 0xFFF9DDEA, 'label': 'pink', 'textColor': Colors.black87},
-    {'value': 0xFFEEE4D6, 'label': 'brown', 'textColor': Colors.black87},
-    {'value': 0xFFEFF1F4, 'label': 'gray', 'textColor': Colors.black87},
   ];
 
   static const String modeWhite = 'white';

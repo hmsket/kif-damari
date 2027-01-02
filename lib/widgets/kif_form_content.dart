@@ -33,12 +33,15 @@ class _KifFormContentState extends State<KifFormContent> {
   late final TextEditingController _titleController;
   late final TextEditingController _detailController;
 
-  final FocusNode _colorFocusNode = FocusNode();
-
   late int _selectedColor;
   String? _kfilePath;
 
   static const List<Map<String, dynamic>> _colorData = KifColors.palette;
+  static const BorderRadius _fieldBorderRadius = BorderRadius.all(
+    Radius.circular(10),
+  );
+  static const Color _fieldBorderColor = Color(0xFFCCCCCC);
+  static const Color _fieldLabelColor = Color(0xFF888888);
 
   @override
   void initState() {
@@ -51,26 +54,72 @@ class _KifFormContentState extends State<KifFormContent> {
     _selectedColor = colorExists ? initialColor : colorWhite;
 
     _kfilePath = widget.initialKif?.kifPath;
-
-    _colorFocusNode.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _detailController.dispose();
-    _colorFocusNode.dispose();
     super.dispose();
   }
 
-  Color _getLabelColor(FocusNode focusNode) {
-    if (widget.errorMessage != null) {
-      return Colors.redAccent;
-    }
-    if (focusNode.hasFocus) {
-      return const Color(0xFF222222);
-    }
-    return const Color(0xFF888888);
+  InputDecoration _fieldDecoration({
+    required String label,
+    bool alignLabelWithHint = false,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: _fieldLabelColor, fontSize: 13),
+      floatingLabelStyle: const TextStyle(
+        color: _fieldLabelColor,
+        fontSize: 13,
+      ),
+      alignLabelWithHint: alignLabelWithHint,
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: _fieldBorderRadius,
+        borderSide: const BorderSide(color: _fieldBorderColor, width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: _fieldBorderRadius,
+        borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
+      ),
+    );
+  }
+
+  Widget _buildColorSwatch(Map<String, dynamic> data) {
+    final int colorVal = data['value'] as int;
+    final String label = data['label'] as String;
+    final Color color = Color(colorVal);
+    final bool selected = colorVal == _selectedColor;
+    final Color accent = Color.lerp(color, Colors.black, 0.35)!;
+
+    return GestureDetector(
+      key: ValueKey('kif_color_$label'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _selectedColor = colorVal),
+      child: Container(
+        width: 28,
+        height: 28,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? accent : const Color(0xFFD2D2D7),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: selected
+              ? Icon(Icons.check, size: 16, color: accent)
+              : null,
+        ),
+      ),
+    );
   }
 
   @override
@@ -79,14 +128,14 @@ class _KifFormContentState extends State<KifFormContent> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0), // 16.0 -> 32.0 に調整
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28.0),
         ),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 20.0),
+          padding: const EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,196 +149,44 @@ class _KifFormContentState extends State<KifFormContent> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // タイトル入力フィールド
                       TextField(
                         controller: _titleController,
-                        style: const TextStyle(fontSize: 14, color: Colors.black87),
+                        style: const TextStyle(fontSize: 16, color: Colors.black87),
                         textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: 'タイトル',
-                          hintText: 'タイトルを入力',
-                          hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
-                          labelStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
-                          filled: true,
-                          fillColor: const Color(0xFFFAFAFA),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
-                          ),
-                        ),
+                        decoration: _fieldDecoration(label: 'タイトル'),
                       ),
-                      const SizedBox(height: 14),
-
-                      // 詳細入力フィールド
+                      const SizedBox(height: 16),
                       TextField(
                         controller: _detailController,
-                        style: const TextStyle(fontSize: 14, color: Colors.black87),
+                        style: const TextStyle(fontSize: 16, color: Colors.black87),
                         minLines: 3,
                         maxLines: 4,
                         textAlignVertical: TextAlignVertical.top,
-                        decoration: InputDecoration(
-                          labelText: '詳細',
-                          hintText: '詳細を入力',
-                          hintStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
-                          labelStyle: const TextStyle(color: Color(0xFF888888), fontSize: 13),
+                        decoration: _fieldDecoration(
+                          label: '詳細',
                           alignLabelWithHint: true,
-                          filled: true,
-                          fillColor: const Color(0xFFFAFAFA),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
-                          ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-
-                      // カラー選択プルダウン（仕切り線＆スッキリデザイン）
-                      ButtonTheme(
-                        alignedDropdown: true,
-                        child: DropdownButtonFormField<int>(
-                          focusNode: _colorFocusNode,
-                          value: _selectedColor,
-                          borderRadius: BorderRadius.circular(16),
-                          dropdownColor: Colors.white, // ポップアップ背景を純白に統一
-                          focusColor: Colors.transparent, // タップ時の標準灰色背景を無効化
-                          menuMaxHeight: 320,
-                          itemHeight: 48,
-                          decoration: InputDecoration(
-                            labelText: '色',
-                            labelStyle: TextStyle(
-                              color: _getLabelColor(_colorFocusNode),
-                              fontSize: 13,
-                              fontWeight: (_colorFocusNode.hasFocus || widget.errorMessage != null)
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFFFAFAFA),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFF222222), width: 1.5),
-                            ),
-                          ),
-                          // 選択済みの表示（入力枠内）
-                          selectedItemBuilder: (context) {
-                            return _colorData.map((data) {
-                              final colorVal = data['value'] as int;
-                              final label = data['label'] as String;
-
-                              return Align(
-                                alignment: Alignment.centerLeft,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // 入力枠内にも色の丸を表示
-                                    Container(
-                                      width: 18,
-                                      height: 18,
-                                      decoration: BoxDecoration(
-                                        color: Color(colorVal),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.black26, width: 0.8),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      label,
-                                      style: const TextStyle(fontSize: 14, color: Colors.black87),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList();
-                          },
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _selectedColor = val);
-                            }
-                          },
-                          // メニュー項目（仕切り線＋カラーチップ＋チェックマーク）
-                          items: _colorData.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            final data = entry.value;
-                            final colorVal = data['value'] as int;
-                            final label = data['label'] as String;
-                            final isSelected = colorVal == _selectedColor;
-
-                            return DropdownMenuItem<int>(
-                              value: colorVal,
-                              child: Container(
-                                height: 48,
-                                alignment: Alignment.centerLeft,
-                                decoration: BoxDecoration(
-                                  // 最後の項目以外に薄い仕切り線を引く
-                                  border: index < _colorData.length - 1
-                                      ? const Border(
-                                          bottom: BorderSide(color: Color(0xFFEEEEEE), width: 1.0),
-                                        )
-                                      : null,
-                                ),
-                                child: Row(
-                                  children: [
-                                    // カラープレビュー用の円
-                                    Container(
-                                      width: 26,
-                                      height: 26,
-                                      decoration: BoxDecoration(
-                                        color: Color(colorVal),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.black26, width: 0.8),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        label,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: isSelected ? const Color(0xFF222222) : Colors.black87,
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                        ),
-                                      ),
-                                    ),
-                                    // 選択中項目の右側にチェックマークを表示
-                                    if (isSelected)
-                                      const Icon(
-                                        Icons.check,
-                                        size: 18,
-                                        color: Color(0xFF222222),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList(),
+                      const SizedBox(height: 16),
+                      const Text(
+                        '色',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: _fieldLabelColor,
                         ),
                       ),
-
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: _colorData.map(_buildColorSwatch).toList(),
+                      ),
                       if (widget.errorMessage != null) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -306,32 +203,29 @@ class _KifFormContentState extends State<KifFormContent> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // ボタンエリア
+              const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  OutlinedButton(
+                  TextButton(
                     onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
+                    style: TextButton.styleFrom(
                       foregroundColor: Colors.black87,
-                      side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                      shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
+                        horizontal: 16,
+                        vertical: 12,
                       ),
+                      shape: const StadiumBorder(),
                     ),
                     child: const Text(
                       'キャンセル',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: () {
                       widget.onSubmit(
@@ -348,13 +242,13 @@ class _KifFormContentState extends State<KifFormContent> {
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
-                        vertical: 10,
+                        vertical: 12,
                       ),
                     ),
                     child: Text(
                       widget.confirmButtonText,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
