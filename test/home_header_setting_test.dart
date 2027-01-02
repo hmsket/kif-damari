@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
     expect(find.text('並び替えモード'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 編集も直接遷移する。
@@ -127,7 +127,7 @@ void main() {
     await tester.tap(find.text('編集'));
     await tester.pumpAndSettle();
     expect(find.text('編集モード'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 削除も直接遷移する。
@@ -155,7 +155,7 @@ void main() {
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
       findsNothing,
     );
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 並び替えモード
@@ -167,7 +167,7 @@ void main() {
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
       findsNothing,
     );
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 削除モード
@@ -179,7 +179,7 @@ void main() {
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
       findsNothing,
     );
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),

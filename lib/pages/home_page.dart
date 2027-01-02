@@ -1455,7 +1455,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.check),
+                      icon: const Icon(Icons.close),
                       onPressed: () async {
                         if (_currentMode == AppMode.sort) {
                           if (tabs.isEmpty) {

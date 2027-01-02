@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.text('並び替え'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     expect(find.text('並び替えモード'), findsNothing);

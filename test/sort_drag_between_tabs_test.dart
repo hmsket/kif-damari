@@ -222,7 +222,7 @@ Future<void> _reorderWithinTab(WidgetTester tester) async {
   await gesture.up();
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byIcon(Icons.check));
+  await tester.tap(find.byIcon(Icons.close));
   await tester.pumpAndSettle();
 }
 
@@ -737,7 +737,7 @@ void main() {
     };
     final callsBeforeSave = kifDao.getKifsByTabCallCount;
 
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
     // 確定時に一覧を DB から読み直さない（再構築による点滅を防ぐ）。

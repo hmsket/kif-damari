@@ -321,7 +321,7 @@ void main() {
     await _drainSnackbar(tester);
   });
 
-  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、チェックが右端にある', (tester) async {
+  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、×が右端にある', (tester) async {
     await _pumpHomePage(
       tester,
       _FakeTabDao(_tabs()),
@@ -336,19 +336,19 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
+      find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
       findsNothing,
     );
 
-    final checkButton = find.ancestor(
-      of: find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
+    final closeButton = find.ancestor(
+      of: find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
       matching: find.byType(IconButton),
     );
-    expect(checkButton, findsOneWidget);
+    expect(closeButton, findsOneWidget);
 
     final appBarRect = tester.getRect(appBar);
-    final checkRect = tester.getRect(checkButton);
-    expect(checkRect.right, closeTo(appBarRect.right, 24.0));
+    final closeRect = tester.getRect(closeButton);
+    expect(closeRect.right, closeTo(appBarRect.right, 24.0));
   });
 
   testWidgets('「すべて選択」は表示中のタブの棋譜だけを選択する', (tester) async {

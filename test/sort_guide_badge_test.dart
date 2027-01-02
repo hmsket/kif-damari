@@ -175,7 +175,7 @@ void main() {
     await _enterSortMode(tester);
     expect(find.byType(SortGuideBadge), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     await _drainSnackbar(tester);
 
