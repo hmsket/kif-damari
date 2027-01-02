@@ -29,7 +29,6 @@ import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
 import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
-import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
@@ -76,7 +75,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final GlobalKey _editTabBarLayerKey = GlobalKey();
   final ValueNotifier<int> _editTabPillRepaint = ValueNotifier<int>(0);
   final Map<int, Set<int>> _selectedKifIdsByTab = {};
-  final Map<int, int> _tabKifCounts = {};
   final GlobalKey _listAreaKey = GlobalKey();
 
   static const double _edgeZoneWidth = 56.0;
@@ -970,10 +968,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       initiallySelectedKifIds: selectedIds,
       onSelectionChanged: (ids) {
         _selectedKifIdsByTab[tabId] = Set.of(ids);
-        final state = _listKeys[tabId]?.currentState;
-        if (state != null) {
-          _tabKifCounts[tabId] = state.kifCount;
-        }
         setState(() {});
       },
       onSortDragStart: _handleSortDragStart,
@@ -991,34 +985,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       total += _selectedKifIdsByTab[tab.id!]?.length ?? 0;
     }
     return total;
-  }
-
-  /// タブ内の棋譜を全選択／全解除する。
-  ///
-  /// まだ開いていないタブでも操作できるよう、一覧が未生成の場合は
-  /// 棋譜を読み込んで選択状態を親側で保持する。
-  Future<void> _toggleTabSelection(TabEntity tab) async {
-    final tabId = tab.id!;
-    final state = _listKeys[tabId]?.currentState;
-    if (state != null) {
-      state.toggleSelectAll();
-      return;
-    }
-    final kifs = await _kifDao.getKifsByTab(tabId);
-    if (!mounted) return;
-    final ids = kifs.map((kif) => kif.id).whereType<int>().toSet();
-    setState(() {
-      _tabKifCounts[tabId] = ids.length;
-      final selected =
-          _selectedKifIdsByTab.putIfAbsent(tabId, () => <int>{});
-      if (ids.isNotEmpty && selected.containsAll(ids)) {
-        selected.clear();
-      } else {
-        selected
-          ..clear()
-          ..addAll(ids);
-      }
-    });
   }
 
   /// 全タブで選択されている棋譜をまとめて削除する。
@@ -1432,6 +1398,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             _currentMode == AppMode.sort &&
                 (_draggingTabId != null ||
                     _tabReorderController.isAnimating);
+        final bool isEditOrDelete = _currentMode == AppMode.edit ||
+            _currentMode == AppMode.delete;
 
         return PopScope(
           // 検索中は戻る操作で検索を閉じる。編集・並び替え・削除モードでは
@@ -1485,40 +1453,31 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // 削除モードでは削除を下部バッジに一本化し、
-                    // ヘッダー右端にモードを抜ける × のみを置く。
-                    if (_currentMode == AppMode.delete)
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _updateMode(AppMode.normal);
-                        },
-                      )
-                    else
-                      IconButton(
-                        icon: const Icon(Icons.check),
-                        onPressed: () async {
-                          if (_currentMode == AppMode.sort) {
-                            if (tabs.isEmpty) {
-                              _updateMode(AppMode.normal);
-                              return;
-                            }
-                            final currentTabId = tabs[_currentTabIndex].id;
-                            final state = _listKeys[currentTabId]?.currentState;
-                            
-                            if (state == null || state.isKifEmpty) {
-                              _updateMode(AppMode.normal);
-                              return;
-                            }
-                            
-                            await state.saveOrder();
-                            if (mounted) ShowSuccessSnackbar.show(context, "並び順を更新しました");
+                    IconButton(
+                      icon: const Icon(Icons.check),
+                      onPressed: () async {
+                        if (_currentMode == AppMode.sort) {
+                          if (tabs.isEmpty) {
                             _updateMode(AppMode.normal);
-                          } else if (_currentMode == AppMode.edit) {
-                            _updateMode(AppMode.normal);
+                            return;
                           }
-                        },
-                      ),
+                          final currentTabId = tabs[_currentTabIndex].id;
+                          final state = _listKeys[currentTabId]?.currentState;
+
+                          if (state == null || state.isKifEmpty) {
+                            _updateMode(AppMode.normal);
+                            return;
+                          }
+
+                          await state.saveOrder();
+                          if (mounted) ShowSuccessSnackbar.show(context, "並び順を更新しました");
+                          _updateMode(AppMode.normal);
+                        } else if (_currentMode == AppMode.edit ||
+                            _currentMode == AppMode.delete) {
+                          _updateMode(AppMode.normal);
+                        }
+                      },
+                    ),
                   ],
                 )
               ] else if (!_isSearching) ...[
@@ -1584,40 +1543,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         : null,
                   ),
                 if (_settings.showHomeHeaderDelete)
-                  MenuAnchor(
-                    style: AppPopupMenuStyle.menuStyle,
-                    builder: (BuildContext context, MenuController controller, Widget? child) {
-                      return IconButton(
-                        icon: const Icon(Icons.delete_outlined),
-                        tooltip: '削除',
-                        onPressed: tabs.isNotEmpty
-                            ? () {
-                                if (controller.isOpen) {
-                                  controller.close();
-                                } else {
-                                  controller.open();
-                                }
-                              }
-                            : null,
-                      );
-                    },
-                    menuChildren: [
-                      MenuItemButton(
-                        style: AppPopupMenuStyle.itemStyle,
-                        onPressed: () => showDeleteTabsDialog(
-                          context,
-                          tabs,
-                          _refresh,
-                          tabDao: widget.tabDao,
-                        ),
-                        child: const Text('タブを削除する'),
-                      ),
-                      MenuItemButton(
-                        style: AppPopupMenuStyle.itemStyle,
-                        onPressed: () => _updateMode(AppMode.delete),
-                        child: const Text('棋譜を削除する'),
-                      ),
-                    ],
+                  IconButton(
+                    icon: const Icon(Icons.delete_outlined),
+                    tooltip: '削除',
+                    onPressed: tabs.isNotEmpty
+                        ? () => _updateMode(AppMode.delete)
+                        : null,
                   ),
                 if (!_settings.showHomeHeaderEdit ||
                     !_settings.showHomeHeaderSort ||
@@ -1629,13 +1560,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     enabled: tabs.isNotEmpty,
                     onEdit: () => _updateMode(AppMode.edit),
                     onSortKifs: () => _updateMode(AppMode.sort),
-                    onDeleteTabs: () => showDeleteTabsDialog(
-                      context,
-                      tabs,
-                      _refresh,
-                      tabDao: widget.tabDao,
-                    ),
-                    onDeleteKifs: () => _updateMode(AppMode.delete),
+                    onDelete: () => _updateMode(AppMode.delete),
                   ),
               ]
             ],
@@ -1647,7 +1572,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       color: KifTileStyle.background,
                       child: NotificationListener<ScrollNotification>(
                         onNotification: (notification) {
-                          if (_currentMode == AppMode.edit) {
+                          if (isEditOrDelete) {
                             _editTabPillRepaint.value++;
                           }
                           return false;
@@ -1656,7 +1581,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           key: _editTabBarLayerKey,
                           fit: StackFit.passthrough,
                           children: [
-                            if (_currentMode == AppMode.edit)
+                            if (isEditOrDelete)
                               Positioned.fill(
                                 child: ClipRect(
                                   child: CustomPaint(
@@ -1678,10 +1603,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         controller: _tabController,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
-                        // 編集・並び替えモードではタブ内にピルを描くため、
+                        // 編集・削除・並び替えモードではタブ内にピルを描くため、
                         // 左右パディングを調整してタブ幅を維持する。
                         labelPadding: _currentMode == AppMode.sort ||
-                                _currentMode == AppMode.edit
+                                isEditOrDelete
                             ? const EdgeInsets.symmetric(horizontal: 4)
                             : null,
                         // 選択中タブは #333333 背景の角丸バッジ＋白文字で表示し、
@@ -1715,45 +1640,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           final int index = entry.key;
                           final TabEntity t = entry.value;
                           final tabId = t.id!;
-                          final tabState = _listKeys[tabId]?.currentState;
-                          final selectedIds =
-                              _selectedKifIdsByTab[tabId] ?? const <int>{};
-                          final int tabKifCount = tabState?.kifCount ??
-                              _tabKifCounts[tabId] ??
-                              0;
-                          final bool canSelectTab = tabState == null ||
-                              tabState.kifCount > 0;
-                          final bool? tabSelectionValue =
-                              selectedIds.isEmpty
-                                  ? false
-                                  : tabKifCount > 0 &&
-                                          selectedIds.length >= tabKifCount
-                                      ? true
-                                      : null;
+                          final bool isEditTab = _currentMode == AppMode.edit;
+                          final bool isDeleteTab =
+                              _currentMode == AppMode.delete;
                           final row = Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (_currentMode == AppMode.delete)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: Checkbox(
-                                      key: ValueKey('tab_select_$tabId'),
-                                      tristate: true,
-                                      value: tabSelectionValue,
-                                      onChanged: canSelectTab
-                                          ? (_) => _toggleTabSelection(t)
-                                          : null,
-                                      visualDensity: VisualDensity.compact,
-                                      materialTapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                  ),
-                                ),
                               Text(t.title),
-                              if (_currentMode == AppMode.edit) ...[
+                              if (isEditOrDelete) ...[
                                 const SizedBox(width: 12),
                                 AnimatedBuilder(
                                   animation: _tabController!.animation!,
@@ -1770,42 +1664,59 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       progress,
                                     )!;
                                     final Color iconColor = Color.lerp(
-                                      Colors.green,
+                                      isDeleteTab
+                                          ? Colors.red[700]!
+                                          : Colors.green,
                                       Colors.white,
                                       progress,
                                     )!;
-                                    return Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          key: ValueKey(
-                                            'tab_edit_divider_$tabId',
-                                          ),
-                                          width: 1,
-                                          height: 20,
-                                          color: dividerColor,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        GestureDetector(
-                                          onTap: () => showEditTabDialog(
-                                            context,
-                                            t,
-                                            _refresh,
-                                          ),
-                                          child: Padding(
+                                    final Widget icon = Icon(
+                                      isDeleteTab
+                                          ? Icons.delete_outline
+                                          : Icons.edit_outlined,
+                                      size: 20,
+                                      color: iconColor,
+                                    );
+                                    final Widget control = isEditTab
+                                        ? GestureDetector(
+                                            onTap: () => showEditTabDialog(
+                                              context,
+                                              t,
+                                              _refresh,
+                                            ),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                2,
+                                                4,
+                                                2,
+                                                4,
+                                              ),
+                                              child: icon,
+                                            ),
+                                          )
+                                        : Padding(
                                             padding: const EdgeInsets.fromLTRB(
                                               2,
                                               4,
                                               2,
                                               4,
                                             ),
-                                            child: Icon(
-                                              Icons.edit_outlined,
-                                              size: 20,
-                                              color: iconColor,
-                                            ),
+                                            child: icon,
+                                          );
+                                    return Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          key: ValueKey(
+                                            'tab_${isDeleteTab ? 'delete' : 'edit'}_divider_$tabId',
                                           ),
+                                          width: 1,
+                                          height: 20,
+                                          color: dividerColor,
                                         ),
+                                        const SizedBox(width: 6),
+                                        control,
                                       ],
                                     );
                                   },
@@ -1814,9 +1725,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             ],
                           );
                           Widget tabRowVisual = row;
-                          if (_currentMode == AppMode.edit) {
+                          if (isEditOrDelete) {
                             tabRowVisual = Container(
-                              key: ValueKey('tab_edit_pill_$tabId'),
+                              key: ValueKey(
+                                'tab_${isDeleteTab ? 'delete' : 'edit'}_pill_$tabId',
+                              ),
                               height: 36,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,

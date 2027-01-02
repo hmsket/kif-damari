@@ -90,8 +90,6 @@ Future<void> _enterDeleteMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('削除'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を削除する'));
-  await tester.pumpAndSettle();
   expect(find.text('削除モード'), findsOneWidget);
 }
 

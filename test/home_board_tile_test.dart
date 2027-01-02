@@ -109,8 +109,6 @@ Future<void> _enterDeleteMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('削除'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を削除する'));
-  await tester.pumpAndSettle();
 }
 
 Future<void> _enterSortMode(WidgetTester tester) async {
@@ -223,31 +221,28 @@ void main() {
     expect(find.text('タブB'), findsNothing);
   });
 
-  testWidgets('グリッドの削除モードでは丸チェックと青枠で選択でき、下バッジで削除できる',
+  testWidgets('グリッドの削除モードではゴミ箱アイコンと青枠で選択でき、下バッジで削除できる',
       (tester) async {
     final kifDao = _FakeKifDao(_kifs());
     await _pumpHomePage(tester, kifDao: kifDao);
     await _enterDeleteMode(tester);
 
-    final unselectedCircle = tester.widget<Container>(
-      find.byKey(const ValueKey('kif_select_11')),
-    );
     expect(
-      (unselectedCircle.decoration! as BoxDecoration).color,
-      const Color(0xB3FFFFFF),
+      find.byKey(const ValueKey('kif_delete_11')),
+      findsOneWidget,
     );
+    final deleteIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('kif_delete_11')),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    expect(deleteIcon.color, Colors.red[700]);
+    expect(find.text('すべて選択 (2件)'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('grid_11')));
     await tester.pumpAndSettle();
 
-    final selectedCircle = tester.widget<Container>(
-      find.byKey(const ValueKey('kif_select_11')),
-    );
-    expect(
-      (selectedCircle.decoration! as BoxDecoration).color,
-      const Color(0xFF0071E3),
-    );
-    expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.text('1件を削除する'), findsOneWidget);
 
     final selectedCard = tester.widget<Container>(

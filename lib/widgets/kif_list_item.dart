@@ -221,32 +221,8 @@ class KifGridItem extends StatelessWidget {
         boardWithStroke;
   }
 
-  Widget _buildSelectionCircle(bool selected) {
-    return Container(
-      key: ValueKey('kif_select_${kif.id}'),
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected
-            ? KifTileStyle.appleBlue
-            : const Color(0xB3FFFFFF),
-        border: Border.all(
-          color: selected
-              ? KifTileStyle.appleBlue
-              : KifTileStyle.selectionCircleBorder,
-          width: 1.5,
-        ),
-      ),
-      child: selected
-          ? const Icon(Icons.check, color: Colors.white, size: 18)
-          : null,
-    );
-  }
-
   Widget _buildBoard() {
     final isDelete = mode == AppMode.delete;
-    final selected = isDelete && isSelected;
 
     return Stack(
       fit: StackFit.expand,
@@ -257,9 +233,12 @@ class KifGridItem extends StatelessWidget {
         ),
         if (isDelete)
           Positioned(
-            top: 8,
-            left: 8,
-            child: _buildSelectionCircle(selected),
+            top: 6,
+            right: 6,
+            child: CircularIconBackground(
+              key: ValueKey('kif_delete_${kif.id}'),
+              child: Icon(Icons.delete_outline, color: Colors.red[700]),
+            ),
           ),
         if (mode == AppMode.edit)
           const Positioned(

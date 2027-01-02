@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:kifdamari/widgets/app_popup_menu_style.dart';
 
-enum _MoreMenuSection { delete }
-
 /// ホーム画面ヘッダーの ⋮ メニュー。
-///
-/// 削除は、その場で子項目を字下げして展開するアコーディオン形式。
-class HomeHeaderMoreMenu extends StatefulWidget {
+class HomeHeaderMoreMenu extends StatelessWidget {
   final bool showEditInHeader;
   final bool showSortInHeader;
   final bool showDeleteInHeader;
   final bool enabled;
   final VoidCallback onEdit;
   final VoidCallback onSortKifs;
-  final VoidCallback onDeleteTabs;
-  final VoidCallback onDeleteKifs;
+  final VoidCallback onDelete;
 
   const HomeHeaderMoreMenu({
     super.key,
@@ -24,39 +19,14 @@ class HomeHeaderMoreMenu extends StatefulWidget {
     required this.enabled,
     required this.onEdit,
     required this.onSortKifs,
-    required this.onDeleteTabs,
-    required this.onDeleteKifs,
+    required this.onDelete,
   });
 
   @override
-  State<HomeHeaderMoreMenu> createState() => _HomeHeaderMoreMenuState();
-}
-
-class _HomeHeaderMoreMenuState extends State<HomeHeaderMoreMenu> {
-  _MoreMenuSection? _expandedSection;
-
-  void _toggleSection(_MoreMenuSection section) {
-    setState(() {
-      _expandedSection = _expandedSection == section ? null : section;
-    });
-  }
-
-  Widget _childItem(String label, VoidCallback onPressed) {
-    return MenuItemButton(
-      style: AppPopupMenuStyle.itemStyle,
-      onPressed: onPressed,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 40),
-        child: Text(label),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final showEditItem = !widget.showEditInHeader;
-    final showSortItem = !widget.showSortInHeader;
-    final showDeleteItem = !widget.showDeleteInHeader;
+    final showEditItem = !showEditInHeader;
+    final showSortItem = !showSortInHeader;
+    final showDeleteItem = !showDeleteInHeader;
 
     if (!showEditItem && !showSortItem && !showDeleteItem) {
       return const SizedBox.shrink();
@@ -82,31 +52,23 @@ class _HomeHeaderMoreMenuState extends State<HomeHeaderMoreMenu> {
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
             leadingIcon: const Icon(Icons.edit_outlined, size: 20),
-            onPressed: widget.enabled ? widget.onEdit : null,
+            onPressed: enabled ? onEdit : null,
             child: const Text('編集'),
           ),
         if (showSortItem)
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
             leadingIcon: const Icon(Icons.swap_vert_outlined, size: 20),
-            onPressed: widget.enabled ? widget.onSortKifs : null,
+            onPressed: enabled ? onSortKifs : null,
             child: const Text('並び替え'),
           ),
-        if (showDeleteItem) ...[
+        if (showDeleteItem)
           MenuItemButton(
             style: AppPopupMenuStyle.itemStyle,
             leadingIcon: const Icon(Icons.delete_outlined, size: 20),
-            closeOnActivate: false,
-            onPressed: widget.enabled
-                ? () => _toggleSection(_MoreMenuSection.delete)
-                : null,
+            onPressed: enabled ? onDelete : null,
             child: const Text('削除'),
           ),
-          if (_expandedSection == _MoreMenuSection.delete) ...[
-            _childItem('タブを削除する', widget.onDeleteTabs),
-            _childItem('棋譜を削除する', widget.onDeleteKifs),
-          ],
-        ],
       ],
     );
   }

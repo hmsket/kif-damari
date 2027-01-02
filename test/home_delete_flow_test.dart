@@ -11,25 +11,15 @@ import 'package:kifdamari/pages/home_page.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
 import 'package:kifdamari/widgets/delete_selection_badge.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
+import 'package:kifdamari/widgets/kif_tile_style.dart';
 
 class _FakeTabDao extends TabDao {
-  _FakeTabDao(this.tabs, this.kifsByTab);
+  _FakeTabDao(this.tabs);
 
   final List<TabEntity> tabs;
-  final Map<int, List<KifEntity>> kifsByTab;
-  final List<int> deletedTabIds = [];
 
   @override
   Future<List<TabEntity>> getAllTabs() async => List.of(tabs);
-
-  @override
-  Future<void> deleteTabs(List<int> ids) async {
-    deletedTabIds.addAll(ids);
-    tabs.removeWhere((tab) => ids.contains(tab.id));
-    for (final id in ids) {
-      kifsByTab.remove(id);
-    }
-  }
 }
 
 class _FakeKifDao extends KifDao {
@@ -110,8 +100,6 @@ Future<void> _enterDeleteMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('削除'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を削除する'));
-  await tester.pumpAndSettle();
 }
 
 Future<void> _drainSnackbar(WidgetTester tester) async {
@@ -139,10 +127,10 @@ void main() {
     await AppSettings().set('homeViewMode', 'list');
   });
 
-  testWidgets('ゴミ箱ボタンのプルダウンにタブ削除と棋譜削除の2項目が出る', (tester) async {
+  testWidgets('⋮メニューの削除から直接削除モードに入り、子項目は表示されない', (tester) async {
     await _pumpHomePage(
       tester,
-      _FakeTabDao(_tabs(), _kifs()),
+      _FakeTabDao(_tabs()),
       _FakeKifDao(_kifs()),
     );
 
@@ -151,48 +139,103 @@ void main() {
     await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
 
-    expect(find.text('タブを削除する'), findsOneWidget);
-    expect(find.text('棋譜を削除する'), findsOneWidget);
+    expect(find.text('削除モード'), findsOneWidget);
+    expect(find.text('タブを削除する'), findsNothing);
+    expect(find.text('棋譜を削除する'), findsNothing);
   });
 
-  testWidgets('棋譜削除モードでタブ左チェックボックスが全選択・全解除・中間状態になる', (tester) async {
+  testWidgets('削除モードのタブはゴミ箱アイコン付きのピルで、チェックボックスは表示しない', (tester) async {
     await _pumpHomePage(
       tester,
-      _FakeTabDao(_tabs(), _kifs()),
+      _FakeTabDao(_tabs()),
       _FakeKifDao(_kifs()),
     );
 
     await _enterDeleteMode(tester);
 
-    final tabCheckbox = find.byKey(const ValueKey('tab_select_1'));
-    expect(tabCheckbox, findsOneWidget);
-    expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
+    final tabIcons = find.descendant(
+      of: find.byType(TabBar),
+      matching: find.byIcon(Icons.delete_outline),
+    );
+    expect(tabIcons, findsNWidgets(2));
+    var icons = tester.widgetList<Icon>(tabIcons).toList();
+    expect(icons[0].color, Colors.white);
+    expect(icons[1].color, Colors.red[700]);
 
-    await tester.tap(tabCheckbox);
+    final pillPainter = tester
+        .widget<CustomPaint>(
+          find.byKey(const ValueKey('edit_tab_pill_background')),
+        )
+        .painter! as EditTabPillPainter;
+    expect(pillPainter.color, KifTileStyle.background);
+    expect(pillPainter.borderColor, KifTileStyle.cardBorder);
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(
+      (tabBar.indicator! as BoxDecoration).color,
+      KifTileStyle.selectedTabBackground,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.byType(Checkbox),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
+
+    final switchedIcons = find.descendant(
+      of: find.byType(TabBar),
+      matching: find.byIcon(Icons.delete_outline),
+    );
+    icons = tester.widgetList<Icon>(switchedIcons).toList();
+    expect(icons[0].color, Colors.red[700]);
+    expect(icons[1].color, Colors.white);
+    expect(find.byKey(const ValueKey('tab_delete_pill_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab_delete_pill_2')), findsOneWidget);
+  });
+
+  testWidgets('棋譜削除モードで「すべて選択」チェックボックスが全選択・全解除・中間状態になる', (tester) async {
+    await _pumpHomePage(
+      tester,
+      _FakeTabDao(_tabs()),
+      _FakeKifDao(_kifs()),
+    );
+
+    await _enterDeleteMode(tester);
+
+    expect(find.text('すべて選択 (2件)'), findsOneWidget);
+    final selectAll =
+        find.byKey(const ValueKey('delete_select_all_checkbox_1'));
+    expect(selectAll, findsOneWidget);
+    expect(tester.widget<Checkbox>(selectAll).value, isFalse);
+
+    await tester.tap(selectAll);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(selectAll).value, isTrue);
     expect(find.text('2件を削除する'), findsOneWidget);
 
     await tester.tap(find.text('棋譜A'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(tabCheckbox).value, isNull);
+    expect(tester.widget<Checkbox>(selectAll).value, isNull);
     expect(find.text('1件を削除する'), findsOneWidget);
 
-    await tester.tap(tabCheckbox);
+    await tester.tap(selectAll);
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(tabCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(selectAll).value, isTrue);
     expect(find.text('2件を削除する'), findsOneWidget);
 
-    await tester.tap(tabCheckbox);
+    await tester.tap(selectAll);
     await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(tabCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(selectAll).value, isFalse);
     expect(find.textContaining('件を削除'), findsNothing);
   });
 
   testWidgets('件数バッジは一覧に重なり、バッジの左右に余分な領域がない', (tester) async {
     await _pumpHomePage(
       tester,
-      _FakeTabDao(_tabs(), _kifs()),
+      _FakeTabDao(_tabs()),
       _FakeKifDao(_kifs()),
     );
 
@@ -221,7 +264,7 @@ void main() {
   testWidgets('選択中に下部バッジをタップすると削除確認ダイアログが開き削除できる', (tester) async {
     final kifsByTab = _kifs();
     final kifDao = _FakeKifDao(kifsByTab);
-    await _pumpHomePage(tester, _FakeTabDao(_tabs(), kifsByTab), kifDao);
+    await _pumpHomePage(tester, _FakeTabDao(_tabs()), kifDao);
 
     await _enterDeleteMode(tester);
     await tester.tap(find.text('棋譜A'));
@@ -244,10 +287,10 @@ void main() {
     await _drainSnackbar(tester);
   });
 
-  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、×が右端にある', (tester) async {
+  testWidgets('削除モードのヘッダーにゴミ箱ボタンがなく、チェックが右端にある', (tester) async {
     await _pumpHomePage(
       tester,
-      _FakeTabDao(_tabs(), _kifs()),
+      _FakeTabDao(_tabs()),
       _FakeKifDao(_kifs()),
     );
 
@@ -259,151 +302,48 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
+      find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
       findsNothing,
     );
 
-    final closeButton = find.ancestor(
-      of: find.descendant(of: appBar, matching: find.byIcon(Icons.close)),
+    final checkButton = find.ancestor(
+      of: find.descendant(of: appBar, matching: find.byIcon(Icons.check)),
       matching: find.byType(IconButton),
     );
-    expect(closeButton, findsOneWidget);
+    expect(checkButton, findsOneWidget);
 
     final appBarRect = tester.getRect(appBar);
-    final closeRect = tester.getRect(closeButton);
-    expect(closeRect.right, closeTo(appBarRect.right, 24.0));
+    final checkRect = tester.getRect(checkButton);
+    expect(checkRect.right, closeTo(appBarRect.right, 24.0));
   });
 
-  testWidgets('まだ開いていないタブのチェックボックスでも全選択できる', (tester) async {
+  testWidgets('「すべて選択」は表示中のタブの棋譜だけを選択する', (tester) async {
     await _pumpHomePage(
       tester,
-      _FakeTabDao(_tabs(), _kifs()),
+      _FakeTabDao(_tabs()),
       _FakeKifDao(_kifs()),
     );
 
     await _enterDeleteMode(tester);
 
-    final tabBCheckbox = find.byKey(const ValueKey('tab_select_2'));
-    expect(tester.widget<Checkbox>(tabBCheckbox).value, isFalse);
-
-    await tester.tap(tabBCheckbox);
-    await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(tabBCheckbox).value, isTrue);
-    expect(find.text('1件を削除する'), findsOneWidget);
-
     await tester.tap(find.text('タブB'));
     await tester.pumpAndSettle();
-    final kifCheckbox = tester.widget<Checkbox>(find.descendant(
-      of: find.byKey(const ValueKey('list_21')),
-      matching: find.byType(Checkbox),
-    ));
-    expect(kifCheckbox.value, isTrue);
-  });
 
-  testWidgets('タブ削除ダイアログの文言・枠線・行背景色・ボタン文言が仕様どおり', (tester) async {
-    await _pumpHomePage(
-      tester,
-      _FakeTabDao(_tabs(), _kifs()),
-      _FakeKifDao(_kifs()),
-    );
+    expect(find.text('すべて選択 (1件)'), findsOneWidget);
+    final selectAll =
+        find.byKey(const ValueKey('delete_select_all_checkbox_2'));
+    expect(tester.widget<Checkbox>(selectAll).value, isFalse);
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(selectAll);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('削除'));
+    expect(tester.widget<Checkbox>(selectAll).value, isTrue);
+    expect(find.text('1件を削除する'), findsOneWidget);
+
+    await tester.tap(find.text('タブA'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('タブを削除する'));
-    await tester.pumpAndSettle();
-
-    final dialog = find.byType(Dialog);
-
-    expect(
-      find.descendant(of: dialog, matching: find.text('タブを削除')),
-      findsOneWidget,
+    final selectAllA = tester.widget<Checkbox>(
+      find.byKey(const ValueKey('delete_select_all_checkbox_1')),
     );
-    expect(
-      find.descendant(of: dialog, matching: find.text('タブを削除します')),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: dialog,
-        matching: find.text('削除するタブを選択してください'),
-      ),
-      findsNothing,
-    );
-
-    final firstRow = tester.widget<Container>(
-      find.byKey(const ValueKey('delete_tab_row_1')),
-    );
-    final secondRow = tester.widget<Container>(
-      find.byKey(const ValueKey('delete_tab_row_2')),
-    );
-
-    final frame = tester.widget<Container>(
-      find.byKey(const ValueKey('delete_tabs_list_frame')),
-    );
-    final frameDecoration = frame.decoration! as BoxDecoration;
-    expect(frameDecoration.border, isNotNull);
-
-    // 枠線はリスト外周のフレームだけに描き、各行自体には付けない。
-    expect(firstRow.decoration, isNull);
-    expect(secondRow.decoration, isNull);
-
-    expect(firstRow.color, const Color(0xFFFAFAFA));
-    expect(secondRow.color, const Color(0xFFF0F0F0));
-
-    expect(
-      find.descendant(
-        of: dialog,
-        matching: find.widgetWithText(ElevatedButton, '確認'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: dialog,
-        matching: find.widgetWithText(ElevatedButton, '進む'),
-      ),
-      findsNothing,
-    );
-  });
-
-  testWidgets('タブ削除ダイアログで複数タブを確認経由で削除でき中の棋譜も消える', (tester) async {
-    final kifsByTab = _kifs();
-    final tabDao = _FakeTabDao(_tabs(), kifsByTab);
-    final kifDao = _FakeKifDao(kifsByTab);
-    await _pumpHomePage(tester, tabDao, kifDao);
-
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('削除'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('タブを削除する'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('削除するタブを選択してください'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_1')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('delete_tab_checkbox_2')));
-    await tester.pump();
-
-    await tester.tap(find.widgetWithText(ElevatedButton, '確認'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('選択したタブと、中の棋譜がすべて削除されます'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.widgetWithText(ElevatedButton, '削除'));
-    await tester.pumpAndSettle();
-
-    expect(tabDao.deletedTabIds, containsAll(<int>[1, 2]));
-    expect(tabDao.tabs, isEmpty);
-    expect(kifsByTab, isEmpty);
-    expect(find.text('タブを追加する'), findsOneWidget);
-
-    await _drainSnackbar(tester);
+    expect(selectAllA.value, isFalse);
   });
 }

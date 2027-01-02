@@ -58,7 +58,7 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('削除モードのグリッドは左上の丸チェックと選択カードの青い枠で選択状態を表示する', (tester) async {
+  testWidgets('削除モードのグリッドは右上のゴミ箱アイコンと選択カードの青い枠で選択状態を表示する', (tester) async {
     await pumpWidget(
       tester,
       KifGridItem(
@@ -69,13 +69,17 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    final selectedCircle = tester.widget<Container>(
-      find.byKey(const ValueKey('kif_select_1')),
+    expect(
+      find.byKey(const ValueKey('kif_delete_1')),
+      findsOneWidget,
     );
-    final selectedDecoration = selectedCircle.decoration! as BoxDecoration;
-    expect(selectedDecoration.shape, BoxShape.circle);
-    expect(selectedDecoration.color, const Color(0xFF0071E3));
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    final selectedDeleteIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('kif_delete_1')),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    expect(selectedDeleteIcon.color, Colors.red[700]);
 
     final selectedCard = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
@@ -100,17 +104,17 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    final unselectedCircle = tester.widget<Container>(
-      find.byKey(const ValueKey('kif_select_1')),
-    );
-    final unselectedDecoration =
-        unselectedCircle.decoration! as BoxDecoration;
-    expect(unselectedDecoration.shape, BoxShape.circle);
     expect(
-      unselectedDecoration.color,
-      const Color(0xB3FFFFFF),
+      find.byKey(const ValueKey('kif_delete_1')),
+      findsOneWidget,
     );
-    expect(find.byIcon(Icons.check), findsNothing);
+    final unselectedDeleteIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('kif_delete_1')),
+        matching: find.byIcon(Icons.delete_outline),
+      ),
+    );
+    expect(unselectedDeleteIcon.color, Colors.red[700]);
 
     final unselectedCard = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),

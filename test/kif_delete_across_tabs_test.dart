@@ -98,8 +98,6 @@ Future<void> _enterDeleteMode(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('削除'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('棋譜を削除する'));
-  await tester.pumpAndSettle();
 }
 
 Future<void> _drainSnackbar(WidgetTester tester) async {
@@ -205,7 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1件を削除する'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
     expect(find.textContaining('件を削除'), findsNothing);
 

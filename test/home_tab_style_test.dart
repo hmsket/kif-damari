@@ -200,15 +200,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を削除する'));
-    await tester.pumpAndSettle();
     _expectSelectedPill(tester);
     _expectSelectedAndUnselected(
       tester,
       selected: 'タブA',
       unselected: 'タブB',
     );
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
 
     // 並び替えモード

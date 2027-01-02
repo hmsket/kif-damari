@@ -555,7 +555,9 @@ class KifListWidgetState extends State<KifListWidget>
           // 棋譜が空のときの表示。
           // 並び替えモードでは空になっても並び替え用のウィジェットを
           // 作り直さない（_buildSortList / _buildSortGrid 側で表示する）。
-          if (kifs.isEmpty && widget.mode != AppMode.sort) {
+          if (kifs.isEmpty &&
+              widget.mode != AppMode.sort &&
+              widget.mode != AppMode.delete) {
             return _buildEmptyKifState();
           }
           // スクロール可能なウィジェットを組み立てた後のフレームで位置を復元する。
@@ -569,10 +571,53 @@ class KifListWidgetState extends State<KifListWidget>
                 : _buildSortList(kifs, snapSortShift: snapSortShift);
           }
 
-          return _isGridView ? _buildGrid(kifs) : _buildList(kifs);
+          final Widget list = _isGridView ? _buildGrid(kifs) : _buildList(kifs);
+          if (widget.mode != AppMode.delete) return list;
+          return Column(
+            children: [
+              _buildDeleteSelectAllBar(kifs),
+              Expanded(child: list),
+            ],
+          );
         },
         );
       },
+    );
+  }
+
+  /// 削除モードの一覧上部に表示する「すべて選択 (N件)」バー。
+  Widget _buildDeleteSelectAllBar(List<KifEntity> kifs) {
+    final bool allSelected =
+        kifs.isNotEmpty && _selectedKifIds.length >= kifs.length;
+    final bool noneSelected = _selectedKifIds.isEmpty;
+    final bool? value = allSelected ? true : noneSelected ? false : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: Checkbox(
+              key: ValueKey('delete_select_all_checkbox_${widget.tabId}'),
+              tristate: true,
+              value: value,
+              onChanged: kifs.isEmpty ? null : (_) => toggleSelectAll(),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'すべて選択 (${kifs.length}件)',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: KifTileStyle.primaryText,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

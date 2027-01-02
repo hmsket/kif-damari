@@ -116,11 +116,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を削除する'));
-    await tester.pumpAndSettle();
 
     _expectRightmostTabFullyVisible(tester);
-    // チェックボックス分だけ横幅が広がった末尾まで移動している。
+    // アイコンと区切り線の分だけ横幅が広がった末尾まで移動している。
     expect(_tabBarScrollOffset(tester), greaterThan(offsetBeforeMode));
   });
 

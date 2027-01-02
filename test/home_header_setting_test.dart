@@ -100,7 +100,7 @@ void main() {
     expect(find.text('削除'), findsOneWidget);
   });
 
-  testWidgets('⋮の並び替え・編集は直接モード遷移し、削除は子項目が展開する', (tester) async {
+  testWidgets('⋮の並び替え・編集・削除はすべて直接モード遷移する', (tester) async {
     await _pumpHomePage(tester);
 
     await tester.tap(find.byIcon(Icons.more_vert));
@@ -111,6 +111,8 @@ void main() {
     expect(find.text('削除'), findsOneWidget);
     expect(find.text('タブを並び替え'), findsNothing);
     expect(find.text('棋譜を並び替え'), findsNothing);
+    expect(find.text('タブを削除する'), findsNothing);
+    expect(find.text('棋譜を削除する'), findsNothing);
 
     // 「並び替え」で並び替えモードへ直接遷移する。
     await tester.tap(find.text('並び替え'));
@@ -128,15 +130,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
 
-    // 削除は従来どおり子項目が展開する。
+    // 削除も直接遷移する。
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('削除'));
-    await tester.pumpAndSettle();
-    expect(find.text('タブを削除する'), findsOneWidget);
-    expect(find.text('棋譜を削除する'), findsOneWidget);
-
-    await tester.tap(find.text('棋譜を削除する'));
     await tester.pumpAndSettle();
     expect(find.text('削除モード'), findsOneWidget);
   });
@@ -178,13 +175,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('棋譜を削除する'));
-    await tester.pumpAndSettle();
     expect(
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
       findsNothing,
     );
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: appBar, matching: find.byIcon(Icons.menu)),
