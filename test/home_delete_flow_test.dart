@@ -212,7 +212,12 @@ void main() {
     await tester.tap(tabTrash);
     await tester.pumpAndSettle();
 
-    expect(find.text('タブを削除'), findsOneWidget);
+    expect(find.text('タブを削除します'), findsOneWidget);
+    expect(find.text('選択したタブ：タブA'), findsOneWidget);
+    expect(find.text('タブ内の棋譜もすべて削除されます'), findsOneWidget);
+
+    await tester.tap(find.text('キャンセル'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('棋譜削除モードで「すべて選択」チェックボックスが全選択・全解除・中間状態になる', (tester) async {

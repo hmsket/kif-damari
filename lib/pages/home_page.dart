@@ -29,7 +29,7 @@ import 'package:kifdamari/database/dao/tab_dao.dart';
 import 'package:kifdamari/database/entity/tab_entity.dart';
 import 'package:kifdamari/dialogs/add_tab_dialog.dart';
 import 'package:kifdamari/dialogs/delete_kif_dialog.dart';
-import 'package:kifdamari/dialogs/delete_tabs_dialog.dart';
+import 'package:kifdamari/dialogs/delete_tab_dialog.dart';
 import 'package:kifdamari/dialogs/edit_tab_dialog.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
 import 'package:kifdamari/widgets/kif_list_widget.dart';
@@ -1681,11 +1681,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     final Widget control = GestureDetector(
                                       behavior: HitTestBehavior.opaque,
                                       onTap: isDeleteTab
-                                          ? () => showDeleteTabsDialog(
+                                          ? () => showDeleteTabDialog(
                                                 context,
-                                                tabs,
+                                                t,
                                                 _refresh,
-                                                tabDao: widget.tabDao,
                                               )
                                           : () => showEditTabDialog(
                                                 context,
