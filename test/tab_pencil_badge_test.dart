@@ -124,7 +124,7 @@ void main() {
     expect(pillPainter.borderColor, KifTileStyle.cardBorder);
     expect(pillPainter.borderWidth, 1.0);
     expect(pillPainter.borderRadius, 18);
-    expect(pillPainter.tabController.index, 0);
+    expect(pillPainter.slotKeys.length, 2);
     final tabBar = tester.widget<TabBar>(find.byType(TabBar));
     final indicator = tabBar.indicator! as BoxDecoration;
     expect(indicator.color, KifTileStyle.selectedTabBackground);
@@ -141,7 +141,7 @@ void main() {
     pillPainter = _pillPainter(tester);
     expect(pillPainter.color, KifTileStyle.background);
     expect(pillPainter.borderColor, KifTileStyle.cardBorder);
-    expect(pillPainter.tabController.index, 1);
+    expect(pillPainter.slotKeys.length, 2);
   });
 
   testWidgets('タブ切り替えは通常モードと同じようにアニメーションする', (tester) async {

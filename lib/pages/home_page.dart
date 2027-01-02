@@ -1666,15 +1666,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     painter: EditTabPillPainter(
                                       slotKeys: _tabSlotKeys,
                                       layerKey: _editTabBarLayerKey,
-                                      tabController: _tabController!,
                                       color: KifTileStyle.background,
                                       borderColor: KifTileStyle.cardBorder,
                                       borderRadius: _tabChipRadius,
-                                      repaint: Listenable.merge([
-                                        _editTabPillRepaint,
-                                        _tabController!,
-                                        _tabController!.animation!,
-                                      ]),
+                                      repaint: _editTabPillRepaint,
                                     ),
                                   ),
                                 ),
@@ -2062,7 +2057,6 @@ class EditTabPillPainter extends CustomPainter {
   EditTabPillPainter({
     required this.slotKeys,
     required this.layerKey,
-    required this.tabController,
     required this.color,
     required this.borderColor,
     this.borderWidth = 1.0,
@@ -2072,7 +2066,6 @@ class EditTabPillPainter extends CustomPainter {
 
   final List<GlobalKey> slotKeys;
   final GlobalKey layerKey;
-  final TabController tabController;
   final Color color;
   final Color borderColor;
   final double borderWidth;
@@ -2093,12 +2086,8 @@ class EditTabPillPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = borderWidth
       ..isAntiAlias = true;
-    final selectedIndex = tabController.index;
-    for (var i = 0; i < slotKeys.length; i++) {
-      // 選択中タブはTabBarの黒いインジケーターが背景を覆うため、
-      // 枠線や白背景を下に描かず、縁のずれが見えないようにする。
-      if (i == selectedIndex) continue;
-      final tabBox = slotKeys[i].currentContext?.findRenderObject();
+    for (final key in slotKeys) {
+      final tabBox = key.currentContext?.findRenderObject();
       if (tabBox is! RenderBox || !tabBox.attached || !tabBox.hasSize) {
         continue;
       }
