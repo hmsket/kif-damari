@@ -221,23 +221,13 @@ void main() {
     expect(find.text('タブB'), findsNothing);
   });
 
-  testWidgets('グリッドの削除モードではゴミ箱アイコンと青枠で選択でき、下バッジで削除できる',
+  testWidgets('グリッドの削除モードでは青枠で選択でき、下バッジで削除できる',
       (tester) async {
     final kifDao = _FakeKifDao(_kifs());
     await _pumpHomePage(tester, kifDao: kifDao);
     await _enterDeleteMode(tester);
 
-    expect(
-      find.byKey(const ValueKey('kif_delete_11')),
-      findsOneWidget,
-    );
-    final deleteIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('kif_delete_11')),
-        matching: find.byIcon(Icons.delete_outline),
-      ),
-    );
-    expect(deleteIcon.color, Colors.red[700]);
+    expect(find.byKey(const ValueKey('kif_delete_11')), findsNothing);
     expect(find.text('すべて選択 (2件)'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('grid_11')));

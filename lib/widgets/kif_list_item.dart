@@ -222,8 +222,6 @@ class KifGridItem extends StatelessWidget {
   }
 
   Widget _buildBoard() {
-    final isDelete = mode == AppMode.delete;
-
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -231,15 +229,6 @@ class KifGridItem extends StatelessWidget {
           key: ValueKey('board_${kif.id}'),
           child: _buildBoardImage(),
         ),
-        if (isDelete)
-          Positioned(
-            top: 6,
-            right: 6,
-            child: CircularIconBackground(
-              key: ValueKey('kif_delete_${kif.id}'),
-              child: Icon(Icons.delete_outline, color: Colors.red[700]),
-            ),
-          ),
         if (mode == AppMode.edit)
           const Positioned(
             top: 6,

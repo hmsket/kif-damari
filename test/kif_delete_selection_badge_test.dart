@@ -58,7 +58,7 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('削除モードのグリッドは右上のゴミ箱アイコンと選択カードの青い枠で選択状態を表示する', (tester) async {
+  testWidgets('削除モードのグリッドは選択カードの青い枠で選択状態を表示する', (tester) async {
     await pumpWidget(
       tester,
       KifGridItem(
@@ -69,17 +69,7 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(
-      find.byKey(const ValueKey('kif_delete_1')),
-      findsOneWidget,
-    );
-    final selectedDeleteIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('kif_delete_1')),
-        matching: find.byIcon(Icons.delete_outline),
-      ),
-    );
-    expect(selectedDeleteIcon.color, Colors.red[700]);
+    expect(find.byKey(const ValueKey('kif_delete_1')), findsNothing);
 
     final selectedCard = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
@@ -104,17 +94,7 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    expect(
-      find.byKey(const ValueKey('kif_delete_1')),
-      findsOneWidget,
-    );
-    final unselectedDeleteIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('kif_delete_1')),
-        matching: find.byIcon(Icons.delete_outline),
-      ),
-    );
-    expect(unselectedDeleteIcon.color, Colors.red[700]);
+    expect(find.byKey(const ValueKey('kif_delete_1')), findsNothing);
 
     final unselectedCard = tester.widget<Container>(
       find.byKey(const ValueKey('kif_card_1')),
