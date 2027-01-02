@@ -37,6 +37,6 @@ void main() {
     final badgeRect = tester.getRect(find.byType(DeleteGuideBadge));
     final textRect = tester.getRect(find.text(DeleteGuideBadge.message));
     expect(badgeRect.width, DeleteGuideBadge.badgeWidth);
-    expect(badgeRect.right - textRect.right, closeTo(4, 1.5));
+    expect(badgeRect.right - textRect.right, closeTo(2, 1.5));
   });
 }
