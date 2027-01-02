@@ -422,51 +422,118 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
+  /// 検索結果をタブの並び順でタブごとにまとめる。
+  List<MapEntry<int, List<KifEntity>>> _groupedSearchResults(
+    List<KifEntity> results,
+  ) {
+    final groups = <MapEntry<int, List<KifEntity>>>[];
+    final groupedTabIds = <int>{};
+    for (final entry in _searchTabTitles.entries) {
+      final tabResults = results.where((kif) => kif.tabId == entry.key).toList();
+      if (tabResults.isEmpty) continue;
+      groups.add(MapEntry(entry.key, tabResults));
+      groupedTabIds.add(entry.key);
+    }
+    final remainingByTab = <int, List<KifEntity>>{};
+    for (final kif in results) {
+      if (groupedTabIds.contains(kif.tabId)) continue;
+      remainingByTab.putIfAbsent(kif.tabId, () => []).add(kif);
+    }
+    groups.addAll(remainingByTab.entries);
+    return groups;
+  }
+
+  Widget _buildSearchTabHeader(int tabId, String title) {
+    return Padding(
+      key: ValueKey('search_tab_header_$tabId'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: KifTileStyle.primaryText,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: KifTileStyle.cardBorder,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSearchResults() {
     final results = _filteredSearchKifs();
     if (results.isEmpty) {
       return const SizedBox.expand();
     }
+    final groups = _groupedSearchResults(results);
     final isGrid = _settings.get<String>('homeViewMode') != 'list';
     if (isGrid) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final double contentWidth =
               constraints.maxWidth - KifTileStyle.gridPadding.horizontal;
-          return GridView.builder(
-            padding: KifTileStyle.gridPadding,
-            gridDelegate: KifTileStyle.gridDelegate(
-              context,
-              contentWidth,
-              textAreaHeight: KifGridItem.textAreaHeight,
-            ),
-            itemCount: results.length,
-            itemBuilder: (context, index) {
-              final kif = results[index];
-              return KifGridItem(
-                key: ValueKey('search_${kif.id}'),
-                kif: kif,
-                mode: AppMode.normal,
-                onRefresh: _refresh,
-                onTap: () => _openSearchResult(kif),
-              );
-            },
+          return CustomScrollView(
+            slivers: [
+              for (final group in groups) ...[
+                SliverToBoxAdapter(
+                  child: _buildSearchTabHeader(
+                    group.key,
+                    _searchTabTitles[group.key] ?? '',
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverGrid(
+                    gridDelegate: KifTileStyle.gridDelegate(
+                      context,
+                      contentWidth,
+                      textAreaHeight: KifGridItem.textAreaHeight,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final kif = group.value[index];
+                        return KifGridItem(
+                          key: ValueKey('search_${kif.id}'),
+                          kif: kif,
+                          mode: AppMode.normal,
+                          onRefresh: _refresh,
+                          onTap: () => _openSearchResult(kif),
+                        );
+                      },
+                      childCount: group.value.length,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           );
         },
       );
     }
-    return ListView.builder(
-      itemCount: results.length,
-      itemBuilder: (context, index) {
-        final kif = results[index];
-        return KifListItem(
-          key: ValueKey('search_${kif.id}'),
-          kif: kif,
-          mode: AppMode.normal,
-          onRefresh: _refresh,
-          onTap: () => _openSearchResult(kif),
-        );
-      },
+    return ListView(
+      children: [
+        for (final group in groups) ...[
+          _buildSearchTabHeader(group.key, _searchTabTitles[group.key] ?? ''),
+          for (final kif in group.value)
+            KifListItem(
+              key: ValueKey('search_${kif.id}'),
+              kif: kif,
+              mode: AppMode.normal,
+              onRefresh: _refresh,
+              onTap: () => _openSearchResult(kif),
+            ),
+        ],
+      ],
     );
   }
 

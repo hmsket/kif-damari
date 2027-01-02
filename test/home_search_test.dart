@@ -161,6 +161,8 @@ void main() {
 
     expect(find.byKey(const ValueKey('search_11')), findsNothing);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_tab_header_1')), findsNothing);
+    expect(find.byKey(const ValueKey('search_tab_header_2')), findsOneWidget);
   });
 
   testWidgets('グリッド設定では検索結果もグリッド表示になる', (tester) async {
@@ -169,13 +171,15 @@ void main() {
 
     await _search(tester, 'geo');
 
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
     expect(find.byType(KifGridItem), findsNWidgets(3));
     expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
-    expect(find.text('タブA'), findsNothing);
-    expect(find.text('タブB'), findsNothing);
+    expect(find.text('タブA'), findsOneWidget);
+    expect(find.text('タブB'), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_tab_header_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('search_tab_header_2')), findsOneWidget);
   });
 
   testWidgets('詳細設定ではホームと同じ詳細カードで表示しタブ名を出さない', (tester) async {
@@ -187,8 +191,48 @@ void main() {
     expect(find.byKey(const ValueKey('search_11')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_21')), findsOneWidget);
     expect(find.byKey(const ValueKey('search_31')), findsOneWidget);
-    expect(find.text('タブA'), findsNothing);
-    expect(find.text('タブB'), findsNothing);
+    expect(find.text('タブA'), findsOneWidget);
+    expect(find.text('タブB'), findsOneWidget);
+  });
+
+  testWidgets('検索結果はタブごとにタブ名と区切り線でグループ化される', (tester) async {
+    await _pumpHomePage(tester);
+    await _search(tester, 'geo');
+
+    final headerA = find.byKey(const ValueKey('search_tab_header_1'));
+    final headerB = find.byKey(const ValueKey('search_tab_header_2'));
+    expect(headerA, findsOneWidget);
+    expect(headerB, findsOneWidget);
+
+    final tabAText = find.descendant(of: headerA, matching: find.text('タブA'));
+    final tabBText = find.descendant(of: headerB, matching: find.text('タブB'));
+    final lineA = find.descendant(of: headerA, matching: find.byType(Divider));
+    final lineB = find.descendant(of: headerB, matching: find.byType(Divider));
+    expect(tabAText, findsOneWidget);
+    expect(tabBText, findsOneWidget);
+    expect(lineA, findsOneWidget);
+    expect(lineB, findsOneWidget);
+
+    // タブ名の右側に区切り線が続く。
+    expect(
+      tester.getRect(lineA).left,
+      greaterThan(tester.getRect(tabAText).right),
+    );
+    expect(
+      tester.getRect(lineB).left,
+      greaterThan(tester.getRect(tabBText).right),
+    );
+
+    // タブA → タブB の順に、各タブの棋譜がまとまって表示される。
+    final item11 = tester.getRect(find.byKey(const ValueKey('search_11')));
+    final item21 = tester.getRect(find.byKey(const ValueKey('search_21')));
+    final item31 = tester.getRect(find.byKey(const ValueKey('search_31')));
+    final headerARect = tester.getRect(headerA);
+    final headerBRect = tester.getRect(headerB);
+    expect(headerARect.top, lessThan(item11.top));
+    expect(item11.bottom, lessThanOrEqualTo(headerBRect.top));
+    expect(headerBRect.top, lessThan(item21.top));
+    expect(item21.bottom, lessThanOrEqualTo(item31.top));
   });
 
   testWidgets('検索フィールドの左に戻るボタンがあり、×は入力時のみ表示され文字をクリアする', (tester) async {
