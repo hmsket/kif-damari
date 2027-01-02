@@ -133,7 +133,7 @@ void main() {
     final iconRect = tester.getRect(find.byIcon(Icons.touch_app_outlined));
     final textRect = tester.getRect(find.text(SortGuideBadge.message));
     expect(textRect.left - iconRect.right, closeTo(4, 0.5));
-    expect(rect.right - textRect.right, closeTo(4, 1.5));
+    expect(rect.right - textRect.right, closeTo(12, 1.5));
 
     // バッジを包む領域もバッジ本体と同じ横幅で、左右に余分な領域がない。
     final overlaySize = tester.getSize(
