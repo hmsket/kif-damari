@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kifdamari/database/entity/kif_entity.dart';
 import 'package:kifdamari/widgets/app_settings.dart';
 import 'package:kifdamari/widgets/constants.dart';
+import 'package:kifdamari/widgets/dialog_action_buttons.dart';
 import 'package:kifdamari/widgets/kif_colors.dart';
 
 class KifFormContent extends StatefulWidget {
@@ -219,56 +220,17 @@ class _KifFormContentState extends State<KifFormContent> {
                 ),
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.black87,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: const Text(
-                      'キャンセル',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      widget.onSubmit(
-                        title: _titleController.text,
-                        detail: _detailController.text,
-                        kifPath: _kfilePath,
-                        color: _selectedColor,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF222222),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
-                    ),
-                    child: Text(
-                      widget.confirmButtonText,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              DialogActionButtons(
+                onCancel: () => Navigator.pop(context),
+                onConfirm: () {
+                  widget.onSubmit(
+                    title: _titleController.text,
+                    detail: _detailController.text,
+                    kifPath: _kfilePath,
+                    color: _selectedColor,
+                  );
+                },
+                confirmLabel: widget.confirmButtonText,
               ),
             ],
           ),

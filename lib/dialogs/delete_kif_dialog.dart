@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kifdamari/snackbars/show_success_snackbar.dart';
+import 'package:kifdamari/widgets/dialog_action_buttons.dart';
 
 void showDeleteSelectedKifsDialog(BuildContext context, int count, Future<void> Function() onDeleteConfirmed) {
   showDialog(
@@ -77,60 +78,17 @@ class DeleteSelectedKifsDialogContent extends StatelessWidget {
             ),
             const SizedBox(height: 28),
 
-            // 右寄せ横並びのボタンエリア（カプセル型ボタン）
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                // キャンセル（やめる）ボタン (カプセル型)
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.black87,
-                    side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                    shape: const StadiumBorder(), // 完全な丸み（カプセル型）
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                  ),
-                  child: const Text(
-                    'キャンセル',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // 削除ボタン (カプセル型)
-                ElevatedButton(
-                  onPressed: () async {
-                    await onDeleteConfirmed();
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ShowSuccessSnackbar.show(
-                          context, "$count件の棋譜を削除しました");
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF222222),
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(), // 完全な丸み（カプセル型）
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                  ),
-                  child: const Text(
-                    '削除',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+            DialogActionButtons(
+              onCancel: () => Navigator.pop(context),
+              onConfirm: () async {
+                await onDeleteConfirmed();
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ShowSuccessSnackbar.show(
+                      context, "$count件の棋譜を削除しました");
+                }
+              },
+              confirmLabel: '削除',
             ),
           ],
         ),

@@ -27,22 +27,17 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration!.hintText, isNull);
 
-    final cancelButton = find.widgetWithText(OutlinedButton, 'キャンセル');
+    final cancelButton = find.widgetWithText(TextButton, 'キャンセル');
     final updateButton = find.widgetWithText(ElevatedButton, '更新');
     expect(cancelButton, findsOneWidget);
     expect(updateButton, findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'キャンセル'), findsNothing);
 
     final cancelRect = tester.getRect(cancelButton);
     final updateRect = tester.getRect(updateButton);
-    expect(cancelRect.width, moreOrLessEquals(updateRect.width, epsilon: 0.01));
+    expect(cancelRect.right, lessThan(updateRect.left));
+    expect(cancelRect.center.dy, moreOrLessEquals(updateRect.center.dy, epsilon: 0.5));
     expect(cancelRect.center.dx, lessThan(updateRect.center.dx));
-    expect(cancelRect.left, lessThan(updateRect.left));
-
-    for (final label in ['キャンセル', '更新']) {
-      final text = tester.widget<Text>(find.text(label));
-      expect(text.maxLines, 1);
-      expect(text.softWrap, isFalse);
-    }
 
     // 未入力のときは更新ボタンを非活性にする。
     ElevatedButton update() => tester.widget<ElevatedButton>(updateButton);

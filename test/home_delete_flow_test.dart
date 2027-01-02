@@ -216,6 +216,8 @@ void main() {
     expect(find.text('タブを削除します'), findsOneWidget);
     expect(find.text('選択したタブ：タブA'), findsOneWidget);
     expect(find.text('タブ内の棋譜もすべて削除されます'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'キャンセル'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'キャンセル'), findsNothing);
 
     await tester.tap(find.text('キャンセル'));
     await tester.pumpAndSettle();
@@ -339,6 +341,8 @@ void main() {
 
     expect(find.text('棋譜を削除します'), findsOneWidget);
     expect(find.text('選択した棋譜：1 件'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'キャンセル'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'キャンセル'), findsNothing);
 
     await tester.tap(find.widgetWithText(ElevatedButton, '削除'));
     await tester.pumpAndSettle();
