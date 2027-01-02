@@ -1666,7 +1666,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     painter: EditTabPillPainter(
                                       slotKeys: _tabSlotKeys,
                                       layerKey: _editTabBarLayerKey,
-                                      color: Colors.green.shade50,
+                                      color: KifTileStyle.background,
+                                      borderColor: KifTileStyle.cardBorder,
                                       borderRadius: _tabChipRadius,
                                       repaint: _editTabPillRepaint,
                                     ),
@@ -1764,7 +1765,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                         .clamp(0.0, 1.0)
                                         .toDouble();
                                     final Color dividerColor = Color.lerp(
-                                      Colors.green.shade200,
+                                      KifTileStyle.cardBorder,
                                       Colors.white24,
                                       progress,
                                     )!;
@@ -2048,7 +2049,7 @@ class _RenderSearchRevealClip extends RenderProxyBox {
   }
 }
 
-/// 編集モードの全タブに淡い緑の角丸ピル背景を描く。
+/// 編集モードの全タブに白背景・枠線付きの角丸ピルを描く。
 ///
 /// TabBar 本体より背面に置くことで、選択中タブの黒いインジケーターが
 /// 通常モードと同じようにタブ間をスライドする様子を隠さずに表示する。
@@ -2057,6 +2058,8 @@ class EditTabPillPainter extends CustomPainter {
     required this.slotKeys,
     required this.layerKey,
     required this.color,
+    required this.borderColor,
+    this.borderWidth = 1.0,
     required this.borderRadius,
     Listenable? repaint,
   }) : super(repaint: repaint);
@@ -2064,6 +2067,8 @@ class EditTabPillPainter extends CustomPainter {
   final List<GlobalKey> slotKeys;
   final GlobalKey layerKey;
   final Color color;
+  final Color borderColor;
+  final double borderWidth;
   final double borderRadius;
 
   @override
@@ -2073,8 +2078,13 @@ class EditTabPillPainter extends CustomPainter {
       return;
     }
     final layerOrigin = layerBox.localToGlobal(Offset.zero);
-    final paint = Paint()
+    final fillPaint = Paint()
       ..color = color
+      ..isAntiAlias = true;
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = borderWidth
       ..isAntiAlias = true;
     for (final key in slotKeys) {
       final tabBox = key.currentContext?.findRenderObject();
@@ -2086,10 +2096,12 @@ class EditTabPillPainter extends CustomPainter {
         Offset(-layerOrigin.dx, -layerOrigin.dy),
       );
       if (!localRect.overlaps(Offset.zero & size)) continue;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(localRect, Radius.circular(borderRadius)),
-        paint,
+      final rrect = RRect.fromRectAndRadius(
+        localRect,
+        Radius.circular(borderRadius),
       );
+      canvas.drawRRect(rrect, fillPaint);
+      canvas.drawRRect(rrect, borderPaint);
     }
   }
 
