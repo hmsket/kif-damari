@@ -1723,11 +1723,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
-                              if (_currentMode == AppMode.edit)
+                              Text(t.title),
+                              if (_currentMode == AppMode.edit) ...[
+                                const SizedBox(width: 12),
+                                Container(
+                                  key: ValueKey('tab_edit_divider_$tabId'),
+                                  width: 1,
+                                  height: 20,
+                                  color: isEditTabSelected
+                                      ? Colors.white24
+                                      : Colors.green.shade200,
+                                ),
+                                const SizedBox(width: 6),
                                 GestureDetector(
                                   onTap: () => showEditTabDialog(context, t, _refresh),
                                   child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(0, 4, 6, 4),
+                                    padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
                                     child: Icon(
                                       Icons.edit_outlined,
                                       size: 20,
@@ -1737,7 +1748,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
-                              Text(t.title),
+                              ],
                             ],
                           );
                           Widget tabRowVisual = row;

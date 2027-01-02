@@ -88,7 +88,8 @@ void main() {
     await AppSettings().set('homeHeaderShowEdit', true);
   });
 
-  testWidgets('編集モードのタブは鉛筆アイコン付きの角丸ピルになる', (tester) async {
+  testWidgets('編集モードのタブは右側に区切り線と鉛筆アイコン付きの角丸ピルになる',
+      (tester) async {
     await _pumpHomePage(tester);
 
     await tester.tap(find.byIcon(Icons.edit_outlined));
@@ -96,6 +97,22 @@ void main() {
 
     // 全タブ (選択中・未選択) に鉛筆アイコンが表示される。
     expect(_tabPencils(), findsNWidgets(2));
+
+    // タイトルの右側に区切り線、さらに右に鉛筆アイコンが並ぶ。
+    for (final entry in {'タブA': 1, 'タブB': 2}.entries) {
+      final titleRect = tester.getRect(find.text(entry.key));
+      final dividerRect = tester.getRect(
+        find.byKey(ValueKey('tab_edit_divider_${entry.value}')),
+      );
+      final iconRect = tester.getRect(
+        find.descendant(
+          of: find.byKey(ValueKey('tab_edit_pill_${entry.value}')),
+          matching: find.byIcon(Icons.edit_outlined),
+        ),
+      );
+      expect(dividerRect.left, greaterThan(titleRect.right));
+      expect(iconRect.left, greaterThan(dividerRect.right));
+    }
 
     // 選択中タブは黒ピルに白い鉛筆、未選択タブは淡い緑ピルに緑の鉛筆。
     var icons = _tabPencilIcons(tester);
