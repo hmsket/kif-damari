@@ -99,11 +99,6 @@ class _EditTabDialogContentState extends State<EditTabDialogContent> {
                         ? FontWeight.bold
                         : FontWeight.normal,
                   ),
-                  hintText: 'タブ名を入力',
-                  hintStyle: const TextStyle(
-                    color: Color(0xFF888888),
-                    fontSize: 14,
-                  ),
                   errorText: _errorMessage,
                   filled: true,
                   fillColor: const Color(0xFFFAFAFA),
@@ -129,56 +124,74 @@ class _EditTabDialogContentState extends State<EditTabDialogContent> {
                   ),
                 ),
                 onChanged: (value) {
-                  if (_errorMessage != null) {
-                    setState(() => _errorMessage = null);
-                  }
+                  setState(() {
+                    if (_errorMessage != null) _errorMessage = null;
+                  });
                 },
               ),
               const SizedBox(height: 28),
 
-              // 右寄せ横並びのボタンエリア（カプセル型ボタン）
+              // キャンセル・更新を左右1:1の幅で並べる
               Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  // キャンセルボタン
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.black87,
-                      side: const BorderSide(color: Color(0xFFCCCCCC), width: 1.5),
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
+                  // キャンセルボタン（左半分）
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.black87,
+                        side: const BorderSide(
+                          color: Color(0xFFCCCCCC),
+                          width: 1.5,
+                        ),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'キャンセル',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'キャンセル',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
 
-                  // 更新ボタン
-                  ElevatedButton(
-                    onPressed: _updateData,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF222222),
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
+                  // 更新ボタン（右半分）
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _controller.text.trim().isEmpty
+                          ? null
+                          : _updateData,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF222222),
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      '更新',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '更新',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -193,12 +206,7 @@ class _EditTabDialogContentState extends State<EditTabDialogContent> {
 
   Future<void> _updateData() async {
     final name = _controller.text.trim();
-    if (name.isEmpty) {
-      setState(() {
-        _errorMessage = 'タブ名を入力してください';
-      });
-      return;
-    }
+    if (name.isEmpty) return;
 
     // 変更がない場合は重複チェックを行わずにそのまま閉じる
     if (name != widget.tab.title) {
